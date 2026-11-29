@@ -4,6 +4,25 @@
 
 ---
 
+## 🖼️ Aperçu de l'Application
+
+### 1. 📱 Mode « Appareil Photo » Mobile (Portrait & Paysage)
+Sur smartphone, l'application démarre directement comme un appareil photo natif avec un **slider horizontal de projets** juste au-dessus du déclencheur : glissez le doigt pour choisir le projet (`PROJ-01`, `IMPR-3D`, `DIY`...), prenez la photo ou la vidéo, et elle est classée instantanément en arrière-plan.
+
+![Mode Appareil Photo Mobile Portrait et Paysage](docs/screenshots/01-mobile-camera.png)
+
+### 2. 🗂️ Galerie par Projet, Recherche Instantanée & Visionneuse HD
+Basculez en un tap vers la galerie complète pour filtrer vos prises par projet, consulter la description du dossier actif, rechercher par mot-clé ou faire défiler vos photos/vidéos en plein écran par **swipe gauche/droite**.
+
+![Galerie par Projet et Visionneuse Plein Écran](docs/screenshots/02-gallery-lightbox.png)
+
+### 3. ✏️ Édition des Projets, Multi-Thèmes (Pro / DIY) & Corbeille 30 Jours
+Modifiez à tout moment le **code**, le **nom** et la **description** d'un projet, archivez les dossiers terminés en 1 clic, restaurez des éléments depuis la **corbeille de 30 jours**, ou déployez plusieurs instances avec des couleurs différentes (ex. Bleu pour le Pro, Orange pour le DIY / Impression 3D).
+
+![Gestion des Projets, Thèmes Multi-Instances et Corbeille 30 Jours](docs/screenshots/03-projects-themes-trash.png)
+
+---
+
 ## ✨ Fonctionnalités Principales
 
 ### 📱 1. Mode « Appareil Photo » Mobile (Ouverture Directe)
@@ -13,7 +32,7 @@ Lorsque vous ouvrez l'application sur smartphone, elle démarre directement sur 
   - **Photo** : capture haute définition avec redressement automatique de l'orientation EXIF et conservation de la date réelle de prise de vue.
   - **Vidéo** : enregistrement vidéo + audio avec chronomètre en direct (`🔴 00:00`) et génération automatique de miniature.
 - **Contrôles intégrés** : Zoom (`1x`, `2x`, `3x`), Flash / Torche (`⚡`), inversion caméra avant/arrière (`🔄`), ajout d'une **Note rapide (`✏️`)** avant la prise et bouton **`+ Projet`** pour créer un projet à la volée.
-- **Support Portrait & Paysage** : l'interface bascule automatiquement les contrôles sur le côté droit lorsque vous tournez le téléphone à l'horizontale.
+- **Support Portrait & Paysage** : l'interface bascule automatiquement les contrôles dans un dock latéral droit lorsque vous tournez le téléphone à l'horizontale.
 
 ### 🗂️ 2. Gestion de Projets & Galerie Intelligente
 - **Projets sur-mesure** : création et édition à tout moment du **Code** (ex. `PROJ-01`, `DIY`, `3D`), du **Nom** et de la **Description** de chaque projet.
@@ -22,7 +41,7 @@ Lorsque vous ouvrez l'application sur smartphone, elle démarre directement sur 
   - **Dans la galerie** : glissez à gauche ou à droite pour passer au projet suivant ou précédent.
   - **Dans la visionneuse plein écran** : glissez à gauche ou à droite pour faire défiler les photos et vidéos.
 - **Import multiple & Drag-and-Drop (PC / Mac / Mobile)** : glissez-déposez des dizaines de photos ou vidéos d'un coup depuis votre ordinateur avec barre de progression.
-- **Recherche instantanée** : filtrez en temps réel par code projet, nom de projet, note/commentaire, nom de fichier ou date.
+- **Recherche instantanée** : filtrez en temps réel par code projet, nom de projet, description, note/commentaire, nom de fichier ou date.
 - **Archivage en 1 clic (`📦`)** : séparez vos projets **⚡ En cours** de vos projets **📦 Archivés** pour garder une liste de travail propre tout en conservant l'accès aux anciens dossiers.
 - **Corbeille 30 jours (`🗑️`)** : toute photo ou vidéo supprimée est placée dans une corbeille pendant **30 jours** (avec restauration en 1 clic) avant purge automatique.
 - **Téléchargement original préfixé** : lors du téléchargement d'un fichier, son nom est automatiquement préfixé par le code du projet (ex. `PROJ-01_IMG_4021.jpg`).
