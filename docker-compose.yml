@@ -1,0 +1,17 @@
+services:
+  pro-gallery:
+    build: .
+    container_name: pro-gallery
+    restart: unless-stopped
+    ports:
+      - "${PORT:-8102}:8102"
+    environment:
+      - DATA_DIR=/data
+      - DB_PATH=/data/gallery.db
+      - FRONTEND_DIR=/app/frontend
+      - PYTHONPATH=/app/backend
+      - DEFAULT_PROJECTS=${DEFAULT_PROJECTS:-PROJ-01:Projet Principal,DIY:Bricolage & DIY}
+    volumes:
+      - ./data:/data
+      - ./backend:/app/backend
+      - ./frontend:/app/frontend

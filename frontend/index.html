@@ -1,0 +1,2674 @@
+<!DOCTYPE html>
+<html lang="fr" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Pro Gallery</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" href="/static/icon-192.png" type="image/png" />
+  <link rel="icon" href="/static/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/static/icon-192.png" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="ProGallery" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#f0f9ff',
+              500: '#0284c7',
+              600: '#0369a1',
+              700: '#075985',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: contain;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .snap-x-mandatory {
+      scroll-snap-type: x mandatory;
+      -webkit-overflow-scrolling: touch;
+    }
+    .snap-center-item {
+      scroll-snap-align: center;
+    }
+
+    /* Landscape mode layout for Smartphone Camera View */
+    @media (orientation: landscape) and (max-height: 600px) {
+      #camTopBar {
+        width: calc(100% - 130px);
+        padding: 8px 14px;
+      }
+      #camNoteDrawer {
+        width: calc(100% - 140px);
+      }
+      #camViewfinderProjectBadge {
+        top: 10px;
+        left: 50%;
+        transform: translateX(-70%);
+      }
+      #camZoomBox {
+        position: fixed !important;
+        left: 14px !important;
+        top: 52% !important;
+        bottom: auto !important;
+        transform: translateY(-50%) !important;
+        flex-direction: column !important;
+        padding: 6px 4px !important;
+      }
+      #camBottomConsole {
+        position: fixed !important;
+        top: 0 !important;
+        right: 0 !important;
+        bottom: 0 !important;
+        left: auto !important;
+        width: 126px !important;
+        padding: 10px 8px !important;
+        background: linear-gradient(to left, rgba(0,0,0,0.88), rgba(0,0,0,0.45), transparent) !important;
+        justify-content: center !important;
+        align-items: center !important;
+      }
+      #camProjectArrow {
+        display: none !important;
+      }
+      #camProjectSliderWrap {
+        position: fixed !important;
+        bottom: 10px !important;
+        left: 72px !important;
+        right: 136px !important;
+        width: auto !important;
+        max-width: 420px !important;
+        margin: 0 auto !important;
+        background: rgba(0, 0, 0, 0.55) !important;
+        backdrop-filter: blur(10px) !important;
+        border: 1px solid rgba(255, 255, 255, 0.14) !important;
+        border-radius: 9999px !important;
+        padding: 2px 6px !important;
+      }
+      #cameraProjectSlider {
+        padding-left: 35% !important;
+        padding-right: 35% !important;
+      }
+      #camModeSwitcherRow {
+        margin-top: 0 !important;
+        margin-bottom: 10px !important;
+        gap: 10px !important;
+      }
+      #camMainButtonsRow {
+        flex-direction: column-reverse !important;
+        gap: 14px !important;
+        padding: 0 !important;
+        width: auto !important;
+      }
+      #camShutterBtn {
+        width: 68px !important;
+        height: 68px !important;
+      }
+      #camGalleryBtn, #camFlipBtn {
+        width: 46px !important;
+        height: 46px !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans antialiased selection:bg-sky-500 selection:text-white">
+
+  <!-- Drag & Drop Overlay -->
+  <div id="dropOverlay" class="fixed inset-0 z-50 pointer-events-none hidden bg-slate-950/85 backdrop-blur-md flex flex-col items-center justify-center border-4 border-dashed border-sky-400 p-6 transition-all duration-150">
+    <div class="w-20 h-20 rounded-3xl bg-sky-500/20 text-sky-400 border border-sky-400/30 flex items-center justify-center mb-4 shadow-2xl animate-pulse">
+      <svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" /></svg>
+    </div>
+    <h2 class="text-xl sm:text-2xl font-bold text-white tracking-wide">Déposez vos photos ou vidéos ici</h2>
+    <p class="text-xs sm:text-sm text-sky-200 mt-1.5 font-medium">Téléversement multiple instantané vers votre projet</p>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- VIEW 1: FULL-SCREEN SMARTPHONE CAMERA VIEW (Portrait & Landscape Ready)   -->
+  <!-- ========================================================================= -->
+  <div id="cameraView" class="fixed inset-0 z-40 hidden bg-black flex flex-col justify-between select-none overflow-hidden" style="padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom);">
+
+    <!-- Full-Screen Live Camera Viewfinder Layer (Always 100% screen size) -->
+    <div id="camViewfinderContainer" class="absolute inset-0 z-0 bg-neutral-950 flex items-center justify-center overflow-hidden">
+      <video id="cameraStreamVideo" autoplay playsinline muted class="w-full h-full object-cover transition-transform duration-200"></video>
+
+      <!-- Shutter white flash effect -->
+      <div id="shutterFlash" class="pointer-events-none absolute inset-0 bg-white opacity-0 transition-opacity duration-150"></div>
+
+      <!-- Fallback if WebRTC camera is denied or unavailable -->
+      <div id="cameraFallbackBox" class="hidden absolute inset-0 bg-slate-950/95 flex flex-col items-center justify-center p-6 text-center z-10">
+        <div class="w-16 h-16 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-center text-sky-400 mb-3">
+          <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+        </div>
+        <p class="text-sm font-semibold text-white">Accès direct caméra non actif</p>
+        <p class="text-xs text-slate-400 mt-1 max-w-xs">Autorisez l'accès caméra dans le navigateur ou utilisez le déclencheur natif ci-dessous.</p>
+        <div class="flex gap-2 mt-4">
+          <button onclick="startCameraStream()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold rounded-xl border border-slate-700">
+            Réessayer la caméra
+          </button>
+          <button onclick="triggerNativeCapture()" class="px-4 py-2 bg-sky-500 hover:bg-sky-400 text-white text-xs font-semibold rounded-xl shadow-lg">
+            Appareil photo système
+          </button>
+        </div>
+      </div>
+
+      <!-- Selected Project Floating Indicator -->
+      <div id="camViewfinderProjectBadge" class="pointer-events-none absolute top-16 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-black/55 border border-white/15 backdrop-blur-md flex items-center gap-1.5">
+        <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+        <span id="camViewfinderProjectLabel" class="text-xs font-bold tracking-wider text-white">PROJET</span>
+      </div>
+    </div>
+
+    <!-- Camera Top Bar (Floating over viewfinder) -->
+    <div id="camTopBar" class="relative z-20 flex items-center justify-between px-4 py-3 bg-gradient-to-b from-black/80 via-black/30 to-transparent">
+      <!-- Left controls: Flash & Note -->
+      <div class="flex items-center gap-2">
+        <button id="btnCamTorch" onclick="toggleCameraTorch()" class="w-10 h-10 rounded-full bg-black/50 border border-white/15 flex items-center justify-center text-white/80 hover:text-white active:scale-90 transition-all backdrop-blur-md" title="Flash / Torche">
+          <svg id="iconTorchOff" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+        </button>
+
+        <button id="btnCamNote" onclick="toggleCameraNoteInput()" class="h-10 px-3 rounded-full bg-black/50 border border-white/15 flex items-center gap-1.5 text-xs font-medium text-white/80 hover:text-white active:scale-95 transition-all backdrop-blur-md" title="Ajouter une note avant la prise">
+          <span>✏️</span>
+          <span id="camNotePreviewText" class="max-w-[90px] truncate">Note</span>
+        </button>
+      </div>
+
+      <!-- Center: Video Recording Timer or Upload Status Pill -->
+      <div class="flex items-center justify-center">
+        <div id="camRecTimerBadge" class="hidden items-center gap-2 px-3 py-1 rounded-full bg-red-600/90 text-white text-xs font-bold tracking-wider shadow-lg animate-pulse">
+          <span class="w-2 h-2 rounded-full bg-white"></span>
+          <span id="camRecTimerText">00:00</span>
+        </div>
+        <div id="camUploadStatusPill" class="hidden items-center gap-1.5 px-3 py-1 rounded-full bg-slate-900/90 border border-sky-500/40 text-sky-300 text-xs font-semibold shadow-lg backdrop-blur-md">
+          <span id="camUploadStatusText">Envoi...</span>
+        </div>
+      </div>
+
+      <!-- Right controls: + Nouveau Projet -->
+      <div class="flex items-center gap-2">
+        <button onclick="openNewProjectModal()" class="h-10 px-3 rounded-full bg-black/50 border border-white/15 flex items-center gap-1 text-xs font-semibold text-amber-400 hover:text-amber-300 active:scale-95 transition-all backdrop-blur-md" title="Créer un nouveau projet">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4" /></svg>
+          <span>Projet</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Floating Quick Note Input inside Camera (collapsible) -->
+    <div id="camNoteDrawer" class="hidden relative z-20 px-4 pb-2">
+      <div class="flex items-center gap-2 bg-slate-900/90 border border-slate-700 rounded-2xl p-1.5 backdrop-blur-md shadow-xl">
+        <input type="text" id="camQuickNoteInput" placeholder="Note pour les prochaines prises (ex: Avant modif)..." oninput="updateCamNoteIndicator(this.value)" class="flex-1 bg-transparent text-xs text-white px-2.5 py-1.5 focus:outline-none" />
+        <button onclick="clearCamQuickNote()" class="text-slate-400 hover:text-white px-2 py-1 text-xs">Effacer</button>
+        <button onclick="toggleCameraNoteInput()" class="bg-sky-500 text-white text-xs font-semibold px-3 py-1.5 rounded-xl">OK</button>
+      </div>
+    </div>
+
+    <!-- Bottom Camera Console (Zoom + Project Slider + Photo/Video Mode + Shutter & Gallery) -->
+    <div id="camBottomConsole" class="relative z-20 mt-auto bg-gradient-to-t from-black/95 via-black/75 to-transparent pt-3 pb-5 px-4 flex flex-col items-center">
+      <!-- Zoom Selector Pills (1x / 2x / 3x) -->
+      <div id="camZoomBox" class="mb-2.5 z-20 flex items-center gap-1 bg-black/60 border border-white/15 px-2 py-1 rounded-full backdrop-blur-md">
+        <button onclick="setCameraZoom(1)" id="zoomBtn1" class="w-8 h-8 rounded-full text-xs font-bold transition-all bg-amber-500/25 text-amber-400 border border-amber-400/40">1x</button>
+        <button onclick="setCameraZoom(2)" id="zoomBtn2" class="w-8 h-8 rounded-full text-xs font-semibold transition-all text-white/80 hover:text-white">2x</button>
+        <button onclick="setCameraZoom(3)" id="zoomBtn3" class="w-8 h-8 rounded-full text-xs font-semibold transition-all text-white/80 hover:text-white">3x</button>
+      </div>
+
+      <!-- Little pointer arrow -->
+      <div id="camProjectArrow" class="text-amber-400 text-[10px] leading-none mb-1">▼</div>
+
+      <!-- Horizontal Touch Slider for Projects -->
+      <div id="camProjectSliderWrap" class="w-full relative flex items-center z-20">
+        <div id="cameraProjectSlider" class="w-full flex items-center gap-2 overflow-x-auto no-scrollbar snap-x-mandatory py-1 px-[36%]">
+          <!-- Dynamically populated project pills -->
+        </div>
+      </div>
+
+      <!-- Mode Switcher: PHOTO | VIDÉO (like native phone camera) -->
+      <div id="camModeSwitcherRow" class="flex items-center justify-center gap-6 mt-2 mb-3.5">
+        <button id="modeBtnPhoto" onclick="setCameraCaptureMode('photo')" class="text-xs font-bold tracking-widest uppercase transition-all text-amber-400 scale-105">
+          PHOTO
+        </button>
+        <button id="modeBtnVideo" onclick="setCameraCaptureMode('video')" class="text-xs font-bold tracking-widest uppercase transition-all text-white/50 hover:text-white/80">
+          VIDÉO
+        </button>
+      </div>
+
+      <!-- Main Bottom Row: [Gallery Thumbnail]   [SHUTTER BUTTON]   [Flip Camera] -->
+      <div id="camMainButtonsRow" class="w-full max-w-md flex items-center justify-between px-6">
+        <!-- Circular Gallery Button with Latest Photo Thumbnail -->
+        <button id="camGalleryBtn" onclick="switchToGalleryView()" class="relative w-14 h-14 rounded-full bg-slate-900 border-2 border-white/40 hover:border-white overflow-hidden flex items-center justify-center shadow-xl active:scale-90 transition-all group" title="Ouvrir la galerie">
+          <img id="camLatestThumbImg" src="" alt="Galerie" class="hidden w-full h-full object-cover" />
+          <div id="camLatestThumbEmpty" class="flex flex-col items-center justify-center text-white/70">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+          </div>
+          <span class="absolute bottom-0 inset-x-0 bg-black/65 text-[8px] font-bold text-white text-center py-0.5">GALERIE</span>
+        </button>
+
+        <!-- Big Circular Shutter Button -->
+        <button id="camShutterBtn" onclick="handleShutterClick()" class="w-20 h-20 rounded-full border-4 border-white p-1.5 flex items-center justify-center active:scale-90 transition-transform shadow-2xl" title="Déclencher">
+          <div id="camShutterInner" class="w-full h-full rounded-full bg-white transition-all duration-200"></div>
+        </button>
+
+        <!-- Flip Camera (Front / Rear) -->
+        <button id="camFlipBtn" onclick="flipCameraFacing()" class="w-14 h-14 rounded-full bg-neutral-800/90 hover:bg-neutral-700 border border-white/15 flex items-center justify-center text-white shadow-xl active:scale-90 transition-all" title="Changer de caméra (Avant / Arrière)">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- VIEW 2: GALLERY, ARCHIVES & 30-DAY TRASH VIEW                             -->
+  <!-- ========================================================================= -->
+  <div id="galleryView" class="flex-1 flex flex-col min-h-screen">
+    <!-- Header -->
+    <header class="sticky top-0 z-30 bg-slate-900/90 backdrop-blur-md border-b border-slate-800/80 px-3 sm:px-4 py-2.5 sm:py-3">
+      <div class="max-w-5xl mx-auto flex items-center justify-between gap-2">
+        <!-- Brand & Project selector -->
+        <div class="flex items-center gap-1.5 sm:gap-2.5 min-w-0 flex-1">
+          <a href="/" onclick="event.preventDefault(); switchToCameraView();" class="flex items-center gap-2 group flex-shrink-0" title="Ouvrir l'appareil photo">
+            <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-tr from-sky-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/20">
+              <svg class="w-4 h-4 sm:w-5 sm:h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+            </div>
+            <div class="hidden sm:block">
+              <h1 class="text-sm font-semibold tracking-wide text-white leading-tight">PRO GALLERY</h1>
+              <p class="text-[10px] text-slate-400 font-medium">Photos & Vidéos par Projet</p>
+            </div>
+          </a>
+
+          <!-- Current Active Project selector -->
+          <div class="relative flex items-center min-w-0 max-w-[130px] xs:max-w-[160px] sm:max-w-none">
+            <select id="quickProjectSelect" class="w-full bg-slate-800/90 border border-slate-700/80 text-xs sm:text-sm font-medium text-slate-200 rounded-lg px-2 sm:px-2.5 py-1.5 pr-6 sm:pr-7 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-transparent cursor-pointer appearance-none truncate">
+              <!-- Dynamically populated -->
+            </select>
+            <div class="pointer-events-none absolute right-1.5 sm:right-2 text-slate-400">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
+            </div>
+          </div>
+
+          <button id="btnEditActiveProject" onclick="openEditActiveProjectModal()" title="Modifier le nom et la description du projet sélectionné" class="hidden p-1.5 text-slate-400 hover:text-white bg-slate-800/60 hover:bg-slate-700/80 border border-slate-700/60 rounded-lg transition-colors flex-shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
+          </button>
+
+          <button onclick="openNewProjectModal()" title="Nouveau projet" class="p-1.5 text-slate-400 hover:text-white bg-slate-800/60 hover:bg-slate-700/80 border border-slate-700/60 rounded-lg transition-colors flex-shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
+          </button>
+
+          <!-- Manage / Archive projects button -->
+          <button onclick="openProjectsManagerModal()" title="Gérer & archiver les projets" class="p-1.5 text-slate-400 hover:text-white bg-slate-800/60 hover:bg-slate-700/80 border border-slate-700/60 rounded-lg transition-colors flex-shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4" /></svg>
+          </button>
+        </div>
+
+        <!-- Quick Upload actions & Install -->
+        <div class="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
+          <!-- Refresh Button (Desktop version in top bar) -->
+          <button id="btnRefresh" onclick="refreshAll()" title="Actualiser les photos et projets" class="hidden sm:flex items-center gap-1.5 px-2.5 py-2 text-slate-300 hover:text-white bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700/70 rounded-xl transition-all active:scale-95 text-xs font-medium">
+            <svg id="refreshIcon" class="w-4 h-4 transition-transform duration-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            <span>Actualiser</span>
+          </button>
+
+          <!-- Install PWA button (shown when installable) -->
+          <button id="btnInstallApp" onclick="installPWA()" class="hidden flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-medium text-xs sm:text-sm px-2.5 sm:px-3 py-2 rounded-xl shadow-lg shadow-emerald-600/25 transition-all">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" /></svg>
+            <span class="font-semibold hidden sm:inline">Installer</span>
+          </button>
+
+          <!-- Hidden file inputs -->
+          <input type="file" id="cameraInput" accept="image/*" capture="environment" class="hidden" onchange="handleFileSelected(event)" />
+          <input type="file" id="videoInput" accept="video/*" capture="environment" class="hidden" onchange="handleFileSelected(event)" />
+          <input type="file" id="galleryInput" accept="image/*,video/*" multiple class="hidden" onchange="handleFileSelected(event)" />
+
+          <!-- Open Fullscreen Camera View Button (Main CTA) -->
+          <button onclick="switchToCameraView()" class="flex items-center gap-1.5 bg-sky-500 hover:bg-sky-400 active:scale-95 text-white font-medium text-xs sm:text-sm px-3 sm:px-3.5 py-2 rounded-xl shadow-lg shadow-sky-500/25 transition-all" title="Ouvrir l'appareil photo">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+            </svg>
+            <span class="font-semibold">Caméra</span>
+          </button>
+
+          <!-- Gallery / File Import button -->
+          <button onclick="document.getElementById('galleryInput').click()" class="p-2 text-slate-300 hover:text-white bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700/70 rounded-xl transition-all active:scale-95" title="Importer photos ou vidéos depuis l'appareil">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Filter Bar: Segmented Switcher (En cours / Archives / Corbeille 30j) + Search + Project chips -->
+      <div class="max-w-5xl mx-auto mt-3 pt-2 border-t border-slate-800/50 flex flex-col gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Mode Switcher -->
+          <div class="flex items-center bg-slate-950/90 p-0.5 rounded-xl border border-slate-800 flex-shrink-0">
+            <button id="btnTabActive" onclick="switchTabMode('active')" class="px-2.5 py-1 text-xs font-semibold rounded-lg transition-all bg-sky-500 text-white shadow-sm flex items-center gap-1">
+              <span>⚡</span> En cours
+            </button>
+            <button id="btnTabArchived" onclick="switchTabMode('archived')" class="px-2.5 py-1 text-xs font-semibold rounded-lg transition-all text-slate-400 hover:text-slate-200 flex items-center gap-1">
+              <span>📦</span> Archives
+            </button>
+            <button id="btnTabTrash" onclick="switchTabMode('trash')" class="px-2.5 py-1 text-xs font-semibold rounded-lg transition-all text-slate-400 hover:text-slate-200 flex items-center gap-1">
+              <span>🗑️</span> Corbeille
+              <span id="trashTabCount" class="hidden px-1.5 py-0.2 text-[10px] rounded-full bg-red-500/30 text-red-200 font-mono">0</span>
+            </button>
+          </div>
+
+          <!-- Search Bar -->
+          <div class="relative flex-1 min-w-[160px] sm:max-w-xs">
+            <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-2.5 text-slate-400">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+            </div>
+            <input
+              type="text"
+              id="searchInput"
+              oninput="handleSearchInput(this.value)"
+              placeholder="Rechercher projet, nom ou note..."
+              class="w-full bg-slate-950/90 border border-slate-800 text-xs text-slate-100 rounded-xl pl-8 pr-7 py-1.5 focus:outline-none focus:ring-2 focus:ring-sky-500/70 focus:border-sky-500 placeholder:text-slate-500 transition-all"
+            />
+            <button
+              id="clearSearchBtn"
+              onclick="clearSearch()"
+              class="hidden absolute inset-y-0 right-0 flex items-center pr-2 text-slate-400 hover:text-white"
+              title="Effacer la recherche"
+            >
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Project filter chips -->
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5" id="projectFilterChips">
+          <!-- Populated via JS -->
+        </div>
+
+        <!-- Active Project Info Banner (Name, Description & Edit Button) -->
+        <div id="activeProjectInfoBanner" class="hidden items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-950/70 border border-slate-800/90 text-xs">
+          <div class="min-w-0 flex-1 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+            <span id="activeProjBannerCode" class="font-bold text-sky-400"></span>
+            <span id="activeProjBannerName" class="font-semibold text-slate-200"></span>
+            <span id="activeProjBannerDesc" class="text-slate-400 italic truncate"></span>
+          </div>
+          <button onclick="openEditActiveProjectModal()" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-lg text-[11px] font-medium flex items-center gap-1 flex-shrink-0 transition-all">
+            <span>✏️</span> Modifier
+          </button>
+        </div>
+
+        <!-- Trash Info Banner (only shown in Corbeille tab) -->
+        <div id="trashInfoBanner" class="hidden items-center justify-between gap-2 px-3 py-2 rounded-xl bg-red-950/30 border border-red-900/40 text-xs text-red-200">
+          <div class="flex items-center gap-2">
+            <span>🗑️</span>
+            <span>Les éléments supprimés sont conservés <strong>30 jours</strong> avant suppression définitive.</span>
+          </div>
+          <button id="btnEmptyTrash" onclick="confirmEmptyTrash()" class="hidden px-2.5 py-1 bg-red-600/80 hover:bg-red-600 text-white font-semibold rounded-lg whitespace-nowrap transition-all">
+            Vider la corbeille
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 max-w-5xl w-full mx-auto p-3 sm:p-4">
+      <!-- Gallery Grid -->
+      <div id="photosGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 sm:gap-3.5">
+        <!-- Photo cards injected by JS -->
+      </div>
+
+      <!-- Empty state -->
+      <div id="emptyState" class="hidden flex flex-col items-center justify-center py-20 px-4 text-center">
+        <div class="w-16 h-16 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-center text-slate-500 mb-4 shadow-inner">
+          <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+        </div>
+        <h3 id="emptyStateTitle" class="text-base font-semibold text-slate-300">Aucune photo pour l'instant</h3>
+        <p id="emptyStateDesc" class="text-xs text-slate-500 mt-1 max-w-xs">Prenez une photo avec votre téléphone ou importez-en une pour ce projet.</p>
+        <div class="flex items-center gap-2 mt-4 flex-wrap justify-center">
+          <button id="emptyStateCameraBtn" onclick="switchToCameraView()" class="px-4 py-2 bg-sky-500 hover:bg-sky-400 text-white text-xs font-semibold rounded-xl shadow-lg shadow-sky-500/20 transition-all">
+            Ouvrir l'appareil photo
+          </button>
+          <button id="emptyStateArchiveBtn" onclick="switchTabMode('archived')" class="hidden px-4 py-2 bg-slate-800 hover:bg-slate-700 text-amber-300 text-xs font-semibold rounded-xl border border-slate-700 transition-all flex items-center gap-1.5">
+            <span>📦</span> Voir les archives
+          </button>
+        </div>
+      </div>
+
+      <!-- Loading spinner -->
+      <div id="loadingIndicator" class="flex justify-center items-center py-24">
+        <div class="w-7 h-7 border-2 border-sky-500 border-t-transparent rounded-full animate-spin"></div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Upload Modal / Drawer (For File Picker & Drag-and-Drop) -->
+  <div id="uploadModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 transition-opacity">
+    <div class="bg-slate-900 border border-slate-800 w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl p-4 sm:p-5 shadow-2xl max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+        <h3 class="font-semibold text-sm text-white flex items-center gap-2">
+          <span>📸</span> <span id="uploadModalTitle">Nouveau média</span>
+        </h3>
+        <button onclick="closeUploadModal()" class="text-slate-400 hover:text-white p-1 rounded-lg">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+
+      <!-- Single Preview Image / Video -->
+      <div id="singlePreviewBox" class="mt-3 relative rounded-xl overflow-hidden bg-slate-950 aspect-video flex items-center justify-center border border-slate-800">
+        <img id="uploadPreviewImg" src="" alt="Aperçu" class="max-h-full max-w-full object-contain" />
+        <video id="uploadPreviewVideo" src="" controls playsinline class="hidden max-h-full max-w-full object-contain"></video>
+      </div>
+
+      <!-- Multiple Previews Grid -->
+      <div id="multiPreviewBox" class="mt-3 hidden">
+        <div class="flex items-center justify-between mb-2">
+          <span id="multiCountLabel" class="text-xs font-semibold text-slate-300">0 fichier sélectionné</span>
+          <span class="text-[11px] text-sky-400 bg-sky-500/10 border border-sky-500/20 px-2 py-0.5 rounded-full">Date originale conservée</span>
+        </div>
+        <div id="multiPreviewGrid" class="grid grid-cols-4 sm:grid-cols-5 gap-2 max-h-48 overflow-y-auto p-2 bg-slate-950/80 rounded-xl border border-slate-800/80 no-scrollbar">
+          <!-- Injected by JS -->
+        </div>
+      </div>
+
+      <!-- Form -->
+      <div class="mt-4 space-y-3">
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1">Projet associé</label>
+          <div class="flex gap-2">
+            <select id="uploadProjectSelect" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-sky-500">
+              <!-- Options populated by JS -->
+            </select>
+            <button type="button" onclick="openNewProjectModal()" class="px-3 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-xl text-xs font-medium text-slate-300 whitespace-nowrap">
+              + Nouveau
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1">Note (optionnel)</label>
+          <input type="text" id="uploadNoteInput" placeholder="Ex: Détail câblage, vue d'ensemble..." class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-sky-500" />
+        </div>
+
+        <!-- Progress bar -->
+        <div id="uploadProgressBarContainer" class="hidden pt-2">
+          <div class="w-full bg-slate-800 rounded-full h-2.5 overflow-hidden">
+            <div id="uploadProgressBar" class="bg-gradient-to-r from-sky-500 to-indigo-500 h-2.5 rounded-full w-0 transition-all duration-200"></div>
+          </div>
+          <p id="uploadStatusText" class="text-center text-[11px] text-slate-400 mt-1 font-medium">Téléversement...</p>
+        </div>
+
+        <!-- Submit Button -->
+        <div class="pt-2">
+          <button id="btnSubmitUpload" onclick="submitUpload()" class="w-full py-2.5 bg-sky-500 hover:bg-sky-400 active:scale-[0.98] text-white text-sm font-semibold rounded-xl shadow-lg shadow-sky-500/25 transition-all">
+            <span id="btnSubmitUploadText">Enregistrer</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- New Project Modal -->
+  <div id="newProjectModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-800 w-full max-w-sm rounded-2xl p-5 shadow-2xl">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+        <h3 class="font-semibold text-sm text-white">Nouveau Projet</h3>
+        <button onclick="closeNewProjectModal()" class="text-slate-400 hover:text-white p-1">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+
+      <div class="mt-4 space-y-3">
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1">Numéro ou Code du projet *</label>
+          <input type="text" id="newProjectCode" placeholder="Ex: PROJ-01, CHANTIER-A, DIY..." class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-sky-500 uppercase" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1">Nom du projet (optionnel)</label>
+          <input type="text" id="newProjectName" placeholder="Ex: Installation salon" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-sky-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1">Description (optionnel)</label>
+          <textarea id="newProjectDesc" rows="2" placeholder="Détails, client, remarques..." class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-sky-500 resize-none"></textarea>
+        </div>
+
+        <button id="btnCreateProjectSubmit" onclick="submitNewProject()" class="w-full mt-2 py-2.5 bg-sky-500 hover:bg-sky-400 text-white text-sm font-semibold rounded-xl transition-all">
+          Créer le projet
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Project Modal -->
+  <div id="editProjectModal" class="fixed inset-0 z-[60] hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-800 w-full max-w-sm rounded-2xl p-5 shadow-2xl">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+        <h3 class="font-semibold text-sm text-white flex items-center gap-1.5">
+          <span>✏️</span> Modifier le Projet
+        </h3>
+        <button onclick="closeEditProjectModal()" class="text-slate-400 hover:text-white p-1">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+
+      <input type="hidden" id="editProjectId" />
+      <div class="mt-4 space-y-3">
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1">Numéro ou Code du projet *</label>
+          <input type="text" id="editProjectCode" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-sky-500 uppercase" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1">Nom du projet</label>
+          <input type="text" id="editProjectName" placeholder="Ex: Installation salon" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-sky-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1">Description</label>
+          <textarea id="editProjectDesc" rows="3" placeholder="Détails, notes ou informations sur ce projet..." class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-sky-500 resize-none"></textarea>
+        </div>
+
+        <button id="btnEditProjectSubmit" onclick="submitEditProject()" class="w-full mt-2 py-2.5 bg-sky-500 hover:bg-sky-400 text-white text-sm font-semibold rounded-xl transition-all">
+          Enregistrer les modifications
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Projects Manager Modal (Archive / Restore) -->
+  <div id="projectsManagerModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-800 w-full max-w-md rounded-2xl p-5 shadow-2xl max-h-[85vh] flex flex-col">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+        <h3 class="font-semibold text-sm text-white flex items-center gap-2">
+          <span>🗂️</span> Gestion & Archives des Projets
+        </h3>
+        <button onclick="closeProjectsManagerModal()" class="text-slate-400 hover:text-white p-1">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+
+      <!-- Project list inside modal -->
+      <div class="flex-1 overflow-y-auto py-3 space-y-2 no-scrollbar" id="managerProjectsList">
+        <!-- Rendered by JS -->
+      </div>
+
+      <!-- Footer button -->
+      <div class="pt-3 border-t border-slate-800 flex items-center justify-between gap-2">
+        <button onclick="closeProjectsManagerModal(); openNewProjectModal();" class="w-full py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded-xl border border-slate-700 transition-all flex items-center justify-center gap-1.5">
+          <span>+</span> Nouveau projet
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lightbox Modal (Full view for Photo & Video) -->
+  <div id="lightboxModal" class="fixed inset-0 z-50 hidden bg-black/95 backdrop-blur-md flex flex-col justify-between">
+    <!-- Top toolbar -->
+    <div class="flex items-center justify-between p-3 sm:p-4 bg-slate-950/80 border-b border-slate-800/80">
+      <div class="flex items-center gap-2 min-w-0">
+        <span id="lbProjectBadge" class="px-2.5 py-1 text-xs font-semibold rounded-lg bg-sky-500/20 text-sky-400 border border-sky-500/30"></span>
+        <span id="lbCounter" class="text-[11px] font-mono text-slate-300 bg-slate-900 px-2 py-0.5 rounded-md border border-slate-800"></span>
+        <span id="lbDateText" class="text-xs text-slate-400 truncate hidden xs:inline"></span>
+      </div>
+      <div class="flex items-center gap-2">
+        <a id="lbDownloadBtn" href="#" download class="flex items-center gap-1.5 px-3 py-1.5 bg-sky-500 hover:bg-sky-400 text-white rounded-xl text-xs font-semibold transition-all">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+          <span>Télécharger</span>
+        </a>
+        <button onclick="closeLightbox()" class="p-2 text-slate-400 hover:text-white bg-slate-800 rounded-xl">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Center Media (Photo or Video) with Prev/Next arrows & Touch Swipe -->
+    <div id="lightboxTouchArea" class="flex-1 flex items-center justify-center p-2 relative overflow-hidden select-none" style="touch-action: pan-y;">
+      <!-- Previous Photo Button -->
+      <button id="lbPrevBtn" onclick="navigateLightbox(-1)" class="absolute left-2 sm:left-4 z-10 p-2.5 sm:p-3 rounded-full bg-slate-900/80 hover:bg-sky-500 text-slate-200 hover:text-white border border-slate-700/70 backdrop-blur-md shadow-xl transition-all active:scale-90" title="Précédent (Flèche gauche ou swipe droite)">
+        <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7" /></svg>
+      </button>
+
+      <img id="lbImage" src="" alt="Aperçu HD" draggable="false" class="max-w-full max-h-[72vh] object-contain rounded-lg shadow-2xl transition-transform duration-150 select-none" />
+      <video id="lbVideo" src="" controls playsinline class="hidden max-w-full max-h-[72vh] object-contain rounded-lg shadow-2xl"></video>
+
+      <!-- Next Photo Button -->
+      <button id="lbNextBtn" onclick="navigateLightbox(1)" class="absolute right-2 sm:right-4 z-10 p-2.5 sm:p-3 rounded-full bg-slate-900/80 hover:bg-sky-500 text-slate-200 hover:text-white border border-slate-700/70 backdrop-blur-md shadow-xl transition-all active:scale-90" title="Suivant (Flèche droite ou swipe gauche)">
+        <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7" /></svg>
+      </button>
+    </div>
+
+    <!-- Bottom info & Actions (Stacked full-width rows so comment never wraps character-by-character) -->
+    <div class="p-3 sm:p-4 bg-slate-950/95 border-t border-slate-800/80 flex flex-col gap-2.5 text-xs">
+      <!-- Comment / Note full-width box -->
+      <div id="lbNoteBox" class="hidden w-full px-3 py-2 rounded-xl bg-sky-950/40 border border-sky-500/25">
+        <p id="lbNote" class="text-sky-200 italic text-xs sm:text-sm leading-relaxed break-words"></p>
+      </div>
+
+      <!-- Metadata full-width line -->
+      <div class="w-full flex items-center justify-between gap-3 text-[11px] text-slate-400">
+        <span id="lbMetaInfo" class="text-slate-400 truncate"></span>
+        <span id="lbFilename" class="text-slate-500 font-mono truncate max-w-[160px] sm:max-w-xs"></span>
+      </div>
+
+      <!-- Actions for normal active/archived photo -->
+      <div id="lbNormalActions" class="w-full flex items-center justify-end gap-2 flex-wrap">
+        <button onclick="promptEditPhotoNote()" class="flex-1 sm:flex-initial justify-center px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-xl text-xs font-medium flex items-center gap-1.5">
+          <span>✏️</span> Note / Info
+        </button>
+        <button onclick="promptChangePhotoProject()" class="flex-1 sm:flex-initial justify-center px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700/70 rounded-xl text-xs font-medium">
+          Changer de projet
+        </button>
+        <button onclick="confirmDeleteCurrentPhoto(false)" class="px-3 py-2 bg-red-950/40 hover:bg-red-900/60 text-red-400 border border-red-800/50 rounded-xl text-xs font-medium flex items-center gap-1">
+          <span>🗑️</span> Corbeille
+        </button>
+      </div>
+
+      <!-- Actions for trashed photo (Restore or Permanent Delete) -->
+      <div id="lbTrashActions" class="hidden w-full items-center justify-end gap-2 flex-wrap">
+        <button onclick="restoreCurrentLightboxPhoto()" class="flex-1 sm:flex-initial justify-center px-3 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-semibold flex items-center gap-1 shadow">
+          <span>↩️</span> Restaurer
+        </button>
+        <button onclick="confirmDeleteCurrentPhoto(true)" class="flex-1 sm:flex-initial justify-center px-3 py-2 bg-red-600/80 hover:bg-red-600 text-white rounded-xl text-xs font-semibold flex items-center gap-1">
+          <span>🗑️</span> Supprimer définitivement
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-slate-800 text-white text-xs font-medium px-4 py-2.5 rounded-xl shadow-xl border border-slate-700 transition-all flex items-center gap-2">
+    <span id="toastIcon">✓</span>
+    <span id="toastMsg">Action effectuée</span>
+  </div>
+
+  <script>
+    // --- App State ---
+    let projects = [];
+    let photos = [];
+    let displayedPhotos = [];
+    let searchQuery = '';
+    let activeProjectId = null; // null = Tous
+    let currentTabMode = 'active'; // 'active' | 'archived' | 'trash'
+    let trashCount = 0;
+    let uploadQueue = [];
+    let currentLightboxPhoto = null;
+
+    // --- Camera View State ---
+    let isCameraViewOpen = false;
+    let cameraStream = null;
+    let cameraFacingMode = 'environment';
+    let cameraCaptureMode = 'photo';
+    let cameraSelectedProjectId = null;
+    let cameraZoomLevel = 1;
+    let cameraTorchOn = false;
+    let cameraQuickNote = '';
+    let mediaRecorder = null;
+    let recordedVideoChunks = [];
+    let isRecordingVideo = false;
+    let recordingTimerInterval = null;
+    let recordingStartTime = 0;
+    let recordedVideoThumbBlob = null;
+
+    function isMobileDevice() {
+      return window.innerWidth < 768 || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+    }
+
+    function formatBytes(bytes) {
+      if (!bytes || bytes === 0) return '0 B';
+      const k = 1024;
+      const sizes = ['B', 'Ko', 'Mo', 'Go'];
+      const i = Math.floor(Math.log(bytes) / Math.log(k));
+      return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+    }
+
+    function formatDate(dateStr) {
+      if (!dateStr) return '';
+      const d = new Date(dateStr.replace(' ', 'T') + 'Z');
+      return d.toLocaleDateString('fr-FR', {
+        day: 'numeric',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    }
+
+    function isVideoItem(ph) {
+      if (!ph) return false;
+      const mime = (ph.mime_type || '').toLowerCase();
+      const fname = (ph.filename || ph.original_name || '').toLowerCase();
+      return mime.startsWith('video/') || /\.(mp4|webm|mov|mkv|avi|m4v)$/.test(fname);
+    }
+
+    function showToast(msg, icon = '✓', isError = false) {
+      const toast = document.getElementById('toast');
+      const toastMsg = document.getElementById('toastMsg');
+      const toastIcon = document.getElementById('toastIcon');
+      toastMsg.textContent = msg;
+      toastIcon.textContent = icon;
+      toast.className = `fixed bottom-5 right-5 z-50 flex items-center gap-2 px-4 py-2.5 rounded-xl shadow-xl border text-xs font-medium transition-all ${
+        isError ? 'bg-red-900 border-red-700 text-red-100' : 'bg-slate-800 border-slate-700 text-white'
+      }`;
+      toast.classList.remove('hidden');
+      setTimeout(() => toast.classList.add('hidden'), 3500);
+    }
+
+    // Init App
+    async function init() {
+      await loadProjects();
+      await loadTrashCount();
+      await loadPhotos();
+
+      if (isMobileDevice()) {
+        switchToCameraView();
+      }
+    }
+
+    // Re-center project pill when rotating between Portrait and Landscape
+    window.addEventListener('resize', () => {
+      if (isCameraViewOpen && cameraSelectedProjectId) {
+        setTimeout(() => {
+          const pill = document.getElementById(`camProjPill_${cameraSelectedProjectId}`);
+          if (pill) pill.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+        }, 120);
+      }
+    });
+
+    // =========================================================================
+    // CAMERA VIEW LOGIC (Live Stream, Project Slider, Photo & Video Capture)
+    // =========================================================================
+
+    async function switchToCameraView() {
+      isCameraViewOpen = true;
+      document.getElementById('cameraView').classList.remove('hidden');
+      document.getElementById('galleryView').classList.add('hidden');
+
+      const activeList = projects.filter(p => !p.is_archived);
+      if (activeProjectId && activeList.some(p => p.id === activeProjectId)) {
+        cameraSelectedProjectId = activeProjectId;
+      } else if (!cameraSelectedProjectId && activeList.length > 0) {
+        cameraSelectedProjectId = activeList[0].id;
+      }
+
+      renderCameraProjectSlider();
+      updateCameraLatestThumbnail();
+      await startCameraStream();
+    }
+
+    function switchToGalleryView() {
+      if (isRecordingVideo) {
+        stopVideoRecording();
+      }
+      stopCameraStream();
+      isCameraViewOpen = false;
+      document.getElementById('cameraView').classList.add('hidden');
+      document.getElementById('galleryView').classList.remove('hidden');
+      loadProjects();
+      loadTrashCount();
+      loadPhotos();
+    }
+
+    async function startCameraStream() {
+      stopCameraStream();
+      const videoEl = document.getElementById('cameraStreamVideo');
+      const fallbackEl = document.getElementById('cameraFallbackBox');
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        if (fallbackEl) fallbackEl.classList.remove('hidden');
+        return;
+      }
+
+      try {
+        const constraints = {
+          video: {
+            facingMode: { ideal: cameraFacingMode },
+            width: { ideal: 2560 },
+            height: { ideal: 1440 }
+          },
+          audio: cameraCaptureMode === 'video'
+        };
+
+        cameraStream = await navigator.mediaDevices.getUserMedia(constraints);
+        videoEl.srcObject = cameraStream;
+        await videoEl.play().catch(() => {});
+        if (fallbackEl) fallbackEl.classList.add('hidden');
+
+        cameraTorchOn = false;
+        setCameraZoom(1);
+      } catch (err) {
+        if (cameraCaptureMode === 'video') {
+          try {
+            cameraStream = await navigator.mediaDevices.getUserMedia({
+              video: { facingMode: { ideal: cameraFacingMode } },
+              audio: false
+            });
+            videoEl.srcObject = cameraStream;
+            await videoEl.play().catch(() => {});
+            if (fallbackEl) fallbackEl.classList.add('hidden');
+            return;
+          } catch (e2) {}
+        }
+        console.warn('Accès WebRTC caméra refusé ou indisponible:', err);
+        if (fallbackEl) fallbackEl.classList.remove('hidden');
+      }
+    }
+
+    function stopCameraStream() {
+      if (cameraStream) {
+        cameraStream.getTracks().forEach(t => t.stop());
+        cameraStream = null;
+      }
+      const videoEl = document.getElementById('cameraStreamVideo');
+      if (videoEl) videoEl.srcObject = null;
+    }
+
+    async function flipCameraFacing() {
+      cameraFacingMode = cameraFacingMode === 'environment' ? 'user' : 'environment';
+      await startCameraStream();
+    }
+
+    async function toggleCameraTorch() {
+      if (!cameraStream) return;
+      const track = cameraStream.getVideoTracks()[0];
+      if (!track) return;
+
+      cameraTorchOn = !cameraTorchOn;
+      const btn = document.getElementById('btnCamTorch');
+
+      try {
+        const caps = track.getCapabilities ? track.getCapabilities() : {};
+        if (caps.torch) {
+          await track.applyConstraints({ advanced: [{ torch: cameraTorchOn }] });
+        }
+      } catch (e) {
+        console.log('Torch non supportée sur ce capteur:', e);
+      }
+
+      if (btn) {
+        btn.className = cameraTorchOn
+          ? "w-10 h-10 rounded-full bg-amber-500 text-black border border-amber-300 flex items-center justify-center shadow-lg shadow-amber-500/30 active:scale-90 transition-all"
+          : "w-10 h-10 rounded-full bg-black/50 border border-white/15 flex items-center justify-center text-white/80 hover:text-white active:scale-90 transition-all backdrop-blur-md";
+      }
+    }
+
+    async function setCameraZoom(level) {
+      cameraZoomLevel = level;
+      const videoEl = document.getElementById('cameraStreamVideo');
+
+      [1, 2, 3].forEach(z => {
+        const b = document.getElementById(`zoomBtn${z}`);
+        if (!b) return;
+        if (z === level) {
+          b.className = "w-8 h-8 rounded-full text-xs font-bold transition-all bg-amber-500/25 text-amber-400 border border-amber-400/40 scale-105";
+        } else {
+          b.className = "w-8 h-8 rounded-full text-xs font-semibold transition-all text-white/80 hover:text-white";
+        }
+      });
+
+      let appliedHardwareZoom = false;
+      if (cameraStream) {
+        const track = cameraStream.getVideoTracks()[0];
+        if (track && track.getCapabilities) {
+          const caps = track.getCapabilities();
+          if (caps.zoom) {
+            const targetZoom = Math.min(caps.zoom.max, Math.max(caps.zoom.min, level));
+            try {
+              await track.applyConstraints({ advanced: [{ zoom: targetZoom }] });
+              appliedHardwareZoom = true;
+            } catch (e) {}
+          }
+        }
+      }
+
+      if (videoEl) {
+        videoEl.style.transform = appliedHardwareZoom ? 'scale(1)' : `scale(${level})`;
+      }
+    }
+
+    function renderCameraProjectSlider() {
+      const slider = document.getElementById('cameraProjectSlider');
+      if (!slider) return;
+
+      const activeList = projects.filter(p => !p.is_archived);
+      if (activeList.length === 0) {
+        slider.innerHTML = `<span class="text-xs text-white/60">Aucun projet actif</span>`;
+        return;
+      }
+
+      if (!cameraSelectedProjectId || !activeList.some(p => p.id === cameraSelectedProjectId)) {
+        cameraSelectedProjectId = activeList[0].id;
+      }
+
+      slider.innerHTML = activeList.map(p => {
+        const isSel = p.id === cameraSelectedProjectId;
+        return `
+          <button
+            id="camProjPill_${p.id}"
+            onclick="selectCameraProject(${p.id}, true)"
+            class="snap-center-item flex-shrink-0 px-4 py-1.5 rounded-full text-xs font-bold tracking-wider uppercase transition-all duration-200 ${
+              isSel
+                ? 'bg-amber-500 text-black shadow-lg shadow-amber-500/30 scale-105'
+                : 'bg-white/10 text-white/70 hover:text-white border border-white/10'
+            }"
+          >
+            ${p.code}
+          </button>
+        `;
+      }).join('');
+
+      updateCameraViewfinderProjectBadge();
+
+      setTimeout(() => {
+        const pill = document.getElementById(`camProjPill_${cameraSelectedProjectId}`);
+        if (pill) {
+          pill.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+        }
+      }, 50);
+    }
+
+    function selectCameraProject(projectId, smoothScroll = true) {
+      cameraSelectedProjectId = projectId;
+      const activeList = projects.filter(p => !p.is_archived);
+
+      activeList.forEach(p => {
+        const pill = document.getElementById(`camProjPill_${p.id}`);
+        if (!pill) return;
+        const isSel = p.id === cameraSelectedProjectId;
+        pill.className = `snap-center-item flex-shrink-0 px-4 py-1.5 rounded-full text-xs font-bold tracking-wider uppercase transition-all duration-200 ${
+          isSel
+            ? 'bg-amber-500 text-black shadow-lg shadow-amber-500/30 scale-105'
+            : 'bg-white/10 text-white/70 hover:text-white border border-white/10'
+        }`;
+      });
+
+      updateCameraViewfinderProjectBadge();
+
+      if (smoothScroll) {
+        const activePill = document.getElementById(`camProjPill_${projectId}`);
+        if (activePill) {
+          activePill.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+        }
+      }
+    }
+
+    function updateCameraViewfinderProjectBadge() {
+      const label = document.getElementById('camViewfinderProjectLabel');
+      if (!label) return;
+      const proj = projects.find(p => p.id === cameraSelectedProjectId);
+      label.textContent = proj ? `${proj.code}${proj.name && proj.name !== proj.code ? ' • ' + proj.name : ''}` : 'PROJET';
+    }
+
+    let sliderScrollTimeout = null;
+    const camSliderEl = document.getElementById('cameraProjectSlider');
+    if (camSliderEl) {
+      camSliderEl.addEventListener('scroll', () => {
+        if (sliderScrollTimeout) clearTimeout(sliderScrollTimeout);
+        sliderScrollTimeout = setTimeout(() => {
+          const sliderRect = camSliderEl.getBoundingClientRect();
+          const centerX = sliderRect.left + sliderRect.width / 2;
+          let closestId = null;
+          let minDistance = Infinity;
+
+          const activeList = projects.filter(p => !p.is_archived);
+          activeList.forEach(p => {
+            const pill = document.getElementById(`camProjPill_${p.id}`);
+            if (pill) {
+              const rect = pill.getBoundingClientRect();
+              const pillCenter = rect.left + rect.width / 2;
+              const dist = Math.abs(centerX - pillCenter);
+              if (dist < minDistance) {
+                minDistance = dist;
+                closestId = p.id;
+              }
+            }
+          });
+
+          if (closestId && closestId !== cameraSelectedProjectId) {
+            selectCameraProject(closestId, false);
+          }
+        }, 120);
+      }, { passive: true });
+    }
+
+    let vfTouchStartX = 0;
+    let vfTouchStartY = 0;
+    const vfContainer = document.getElementById('camViewfinderContainer');
+    if (vfContainer) {
+      vfContainer.addEventListener('touchstart', (e) => {
+        if (e.changedTouches && e.changedTouches.length > 0) {
+          vfTouchStartX = e.changedTouches[0].screenX;
+          vfTouchStartY = e.changedTouches[0].screenY;
+        }
+      }, { passive: true });
+
+      vfContainer.addEventListener('touchend', (e) => {
+        if (!e.changedTouches || e.changedTouches.length === 0) return;
+        const dx = e.changedTouches[0].screenX - vfTouchStartX;
+        const dy = e.changedTouches[0].screenY - vfTouchStartY;
+        if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 55) {
+          const activeList = projects.filter(p => !p.is_archived);
+          const idx = activeList.findIndex(p => p.id === cameraSelectedProjectId);
+          if (idx !== -1) {
+            if (dx < 0 && idx < activeList.length - 1) {
+              selectCameraProject(activeList[idx + 1].id, true);
+            } else if (dx > 0 && idx > 0) {
+              selectCameraProject(activeList[idx - 1].id, true);
+            }
+          }
+        }
+      }, { passive: true });
+    }
+
+    async function setCameraCaptureMode(mode) {
+      if (isRecordingVideo) return;
+      const prevMode = cameraCaptureMode;
+      cameraCaptureMode = mode;
+
+      const btnPhoto = document.getElementById('modeBtnPhoto');
+      const btnVideo = document.getElementById('modeBtnVideo');
+      const shutterInner = document.getElementById('camShutterInner');
+
+      if (mode === 'photo') {
+        btnPhoto.className = "text-xs font-bold tracking-widest uppercase transition-all text-amber-400 scale-105";
+        btnVideo.className = "text-xs font-bold tracking-widest uppercase transition-all text-white/50 hover:text-white/80";
+        shutterInner.className = "w-full h-full rounded-full bg-white transition-all duration-200";
+      } else {
+        btnVideo.className = "text-xs font-bold tracking-widest uppercase transition-all text-amber-400 scale-105";
+        btnPhoto.className = "text-xs font-bold tracking-widest uppercase transition-all text-white/50 hover:text-white/80";
+        shutterInner.className = "w-full h-full rounded-full bg-red-600 transition-all duration-200";
+      }
+
+      if (prevMode !== mode && isCameraViewOpen) {
+        await startCameraStream();
+      }
+    }
+
+    function toggleCameraNoteInput() {
+      const drawer = document.getElementById('camNoteDrawer');
+      if (!drawer) return;
+      drawer.classList.toggle('hidden');
+      if (!drawer.classList.contains('hidden')) {
+        document.getElementById('camQuickNoteInput').focus();
+      }
+    }
+
+    function updateCamNoteIndicator(val) {
+      cameraQuickNote = (val || '').trim();
+      const label = document.getElementById('camNotePreviewText');
+      const btn = document.getElementById('btnCamNote');
+      if (label) {
+        label.textContent = cameraQuickNote || 'Note';
+      }
+      if (btn) {
+        btn.className = cameraQuickNote
+          ? "h-10 px-3 rounded-full bg-sky-500/30 border border-sky-400 flex items-center gap-1.5 text-xs font-semibold text-sky-200 active:scale-95 transition-all backdrop-blur-md"
+          : "h-10 px-3 rounded-full bg-black/50 border border-white/15 flex items-center gap-1.5 text-xs font-medium text-white/80 hover:text-white active:scale-95 transition-all backdrop-blur-md";
+      }
+    }
+
+    function clearCamQuickNote() {
+      const input = document.getElementById('camQuickNoteInput');
+      if (input) input.value = '';
+      updateCamNoteIndicator('');
+    }
+
+    function triggerNativeCapture() {
+      if (cameraCaptureMode === 'video') {
+        document.getElementById('videoInput').click();
+      } else {
+        document.getElementById('cameraInput').click();
+      }
+    }
+
+    async function handleShutterClick() {
+      if (!cameraStream) {
+        triggerNativeCapture();
+        return;
+      }
+
+      if (cameraCaptureMode === 'photo') {
+        await capturePhotoFromStream();
+      } else {
+        if (!isRecordingVideo) {
+          startVideoRecording();
+        } else {
+          stopVideoRecording();
+        }
+      }
+    }
+
+    async function capturePhotoFromStream() {
+      const videoEl = document.getElementById('cameraStreamVideo');
+      if (!videoEl || !videoEl.videoWidth) {
+        triggerNativeCapture();
+        return;
+      }
+
+      const flash = document.getElementById('shutterFlash');
+      if (flash) {
+        flash.style.opacity = '0.85';
+        setTimeout(() => { flash.style.opacity = '0'; }, 120);
+      }
+
+      const vw = videoEl.videoWidth;
+      const vh = videoEl.videoHeight;
+      const canvas = document.createElement('canvas');
+
+      const zoom = videoEl.style.transform && videoEl.style.transform.includes('scale') && !videoEl.style.transform.includes('scale(1)')
+        ? cameraZoomLevel
+        : 1;
+
+      const cropW = Math.round(vw / zoom);
+      const cropH = Math.round(vh / zoom);
+      const startX = Math.round((vw - cropW) / 2);
+      const startY = Math.round((vh - cropH) / 2);
+
+      canvas.width = cropW;
+      canvas.height = cropH;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(videoEl, startX, startY, cropW, cropH, 0, 0, cropW, cropH);
+
+      canvas.toBlob(async (blob) => {
+        if (!blob) return;
+        const thumbImg = document.getElementById('camLatestThumbImg');
+        const thumbEmpty = document.getElementById('camLatestThumbEmpty');
+        if (thumbImg && thumbEmpty) {
+          thumbImg.src = URL.createObjectURL(blob);
+          thumbImg.classList.remove('hidden');
+          thumbEmpty.classList.add('hidden');
+        }
+
+        const now = new Date();
+        const pad = n => String(n).padStart(2, '0');
+        const fileName = `IMG_${now.getFullYear()}${pad(now.getMonth()+1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}.jpg`;
+
+        await uploadCapturedMediaBlob(blob, fileName, cameraSelectedProjectId, cameraQuickNote, null);
+      }, 'image/jpeg', 0.94);
+    }
+
+    function captureVideoThumbnailBlob(videoEl) {
+      return new Promise((resolve) => {
+        try {
+          const vw = videoEl.videoWidth || 640;
+          const vh = videoEl.videoHeight || 480;
+          const scale = Math.min(1, 480 / Math.max(vw, vh));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(vw * scale);
+          canvas.height = Math.round(vh * scale);
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(videoEl, 0, 0, canvas.width, canvas.height);
+          canvas.toBlob((b) => resolve(b), 'image/webp', 0.82);
+        } catch (e) {
+          resolve(null);
+        }
+      });
+    }
+
+    async function startVideoRecording() {
+      if (!cameraStream) return;
+      const videoEl = document.getElementById('cameraStreamVideo');
+      recordedVideoChunks = [];
+      recordedVideoThumbBlob = await captureVideoThumbnailBlob(videoEl);
+
+      let mimeType = 'video/mp4';
+      if (typeof MediaRecorder.isTypeSupported === 'function') {
+        if (MediaRecorder.isTypeSupported('video/mp4')) {
+          mimeType = 'video/mp4';
+        } else if (MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus')) {
+          mimeType = 'video/webm;codecs=vp9,opus';
+        } else if (MediaRecorder.isTypeSupported('video/webm')) {
+          mimeType = 'video/webm';
+        } else {
+          mimeType = '';
+        }
+      }
+
+      try {
+        mediaRecorder = mimeType ? new MediaRecorder(cameraStream, { mimeType }) : new MediaRecorder(cameraStream);
+      } catch (err) {
+        mediaRecorder = new MediaRecorder(cameraStream);
+      }
+
+      mediaRecorder.ondataavailable = (e) => {
+        if (e.data && e.data.size > 0) {
+          recordedVideoChunks.push(e.data);
+        }
+      };
+
+      mediaRecorder.onstop = async () => {
+        const finalMime = mediaRecorder.mimeType || 'video/mp4';
+        const ext = finalMime.includes('webm') ? 'webm' : 'mp4';
+        const videoBlob = new Blob(recordedVideoChunks, { type: finalMime });
+
+        if (recordedVideoThumbBlob) {
+          const thumbImg = document.getElementById('camLatestThumbImg');
+          const thumbEmpty = document.getElementById('camLatestThumbEmpty');
+          if (thumbImg && thumbEmpty) {
+            thumbImg.src = URL.createObjectURL(recordedVideoThumbBlob);
+            thumbImg.classList.remove('hidden');
+            thumbEmpty.classList.add('hidden');
+          }
+        }
+
+        const now = new Date();
+        const pad = n => String(n).padStart(2, '0');
+        const fileName = `VID_${now.getFullYear()}${pad(now.getMonth()+1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}.${ext}`;
+
+        await uploadCapturedMediaBlob(videoBlob, fileName, cameraSelectedProjectId, cameraQuickNote, recordedVideoThumbBlob);
+      };
+
+      mediaRecorder.start(250);
+      isRecordingVideo = true;
+
+      const shutterInner = document.getElementById('camShutterInner');
+      if (shutterInner) {
+        shutterInner.className = "w-8 h-8 rounded-lg bg-red-600 animate-pulse transition-all duration-200";
+      }
+
+      const timerBadge = document.getElementById('camRecTimerBadge');
+      const timerText = document.getElementById('camRecTimerText');
+      if (timerBadge) {
+        timerBadge.classList.remove('hidden');
+        timerBadge.classList.add('flex');
+      }
+      recordingStartTime = Date.now();
+      recordingTimerInterval = setInterval(() => {
+        const secs = Math.floor((Date.now() - recordingStartTime) / 1000);
+        const mm = String(Math.floor(secs / 60)).padStart(2, '0');
+        const ss = String(secs % 60).padStart(2, '0');
+        if (timerText) timerText.textContent = `${mm}:${ss}`;
+      }, 500);
+    }
+
+    function stopVideoRecording() {
+      if (!isRecordingVideo) return;
+      isRecordingVideo = false;
+      if (recordingTimerInterval) {
+        clearInterval(recordingTimerInterval);
+        recordingTimerInterval = null;
+      }
+
+      const timerBadge = document.getElementById('camRecTimerBadge');
+      if (timerBadge) {
+        timerBadge.classList.add('hidden');
+        timerBadge.classList.remove('flex');
+      }
+
+      const shutterInner = document.getElementById('camShutterInner');
+      if (shutterInner) {
+        shutterInner.className = "w-full h-full rounded-full bg-red-600 transition-all duration-200";
+      }
+
+      if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+        mediaRecorder.stop();
+      }
+    }
+
+    async function uploadCapturedMediaBlob(blob, fileName, projectId, note, thumbBlob) {
+      const statusPill = document.getElementById('camUploadStatusPill');
+      const statusText = document.getElementById('camUploadStatusText');
+      const proj = projects.find(p => p.id === projectId);
+      const projCode = proj ? proj.code : '';
+
+      if (statusPill && statusText) {
+        statusText.textContent = `⏳ Envoi vers ${projCode || 'projet'}...`;
+        statusPill.classList.remove('hidden');
+        statusPill.classList.add('flex');
+      }
+
+      const formData = new FormData();
+      formData.append('file', blob, fileName);
+      if (projectId) formData.append('project_id', projectId);
+      if (note) formData.append('note', note);
+      formData.append('last_modified', Date.now().toString());
+      if (thumbBlob) {
+        formData.append('thumbnail', thumbBlob, 'thumb.webp');
+      }
+
+      try {
+        const res = await fetch('/api/photos/upload', {
+          method: 'POST',
+          body: formData
+        });
+        if (!res.ok) throw new Error('Erreur envoi');
+        const saved = await res.json();
+
+        if (statusText) {
+          statusText.textContent = `✓ Enregistré dans ${saved.project_code || projCode}`;
+        }
+        setTimeout(() => {
+          if (statusPill) {
+            statusPill.classList.add('hidden');
+            statusPill.classList.remove('flex');
+          }
+        }, 2000);
+
+        loadProjects();
+        loadPhotos();
+      } catch (err) {
+        if (statusPill) {
+          statusPill.classList.add('hidden');
+          statusPill.classList.remove('flex');
+        }
+        showToast("Erreur lors de l'enregistrement", '✗', true);
+      }
+    }
+
+    function updateCameraLatestThumbnail() {
+      const thumbImg = document.getElementById('camLatestThumbImg');
+      const thumbEmpty = document.getElementById('camLatestThumbEmpty');
+      if (!thumbImg || !thumbEmpty) return;
+
+      if (photos && photos.length > 0 && currentTabMode !== 'trash') {
+        thumbImg.src = `/api/photos/${photos[0].id}/thumb`;
+        thumbImg.classList.remove('hidden');
+        thumbEmpty.classList.add('hidden');
+      } else if (!thumbImg.src || thumbImg.src.endsWith('/')) {
+        thumbImg.classList.add('hidden');
+        thumbEmpty.classList.remove('hidden');
+      }
+    }
+
+    // =========================================================================
+    // GALLERY VIEW, ARCHIVES & 30-DAY TRASH LOGIC
+    // =========================================================================
+
+    async function refreshAll() {
+      const icon = document.getElementById('refreshIcon');
+      if (icon) icon.classList.add('animate-spin');
+      try {
+        await loadProjects();
+        await loadTrashCount();
+        await loadPhotos();
+        showToast('Galerie actualisée');
+      } finally {
+        if (icon) {
+          setTimeout(() => icon.classList.remove('animate-spin'), 400);
+        }
+      }
+    }
+
+    async function loadTrashCount() {
+      try {
+        const res = await fetch('/api/trash/count');
+        const data = await res.json();
+        trashCount = data.count || 0;
+        const badge = document.getElementById('trashTabCount');
+        const emptyBtn = document.getElementById('btnEmptyTrash');
+        if (badge) {
+          badge.textContent = trashCount;
+          if (trashCount > 0) badge.classList.remove('hidden');
+          else badge.classList.add('hidden');
+        }
+        if (emptyBtn) {
+          if (trashCount > 0 && currentTabMode === 'trash') emptyBtn.classList.remove('hidden');
+          else emptyBtn.classList.add('hidden');
+        }
+      } catch (e) {}
+    }
+
+    function handleSearchInput(val) {
+      const prevHadQuery = searchQuery.trim().length > 0;
+      searchQuery = val || '';
+      const nowHasQuery = searchQuery.trim().length > 0;
+
+      const clearBtn = document.getElementById('clearSearchBtn');
+      if (clearBtn) {
+        if (nowHasQuery) clearBtn.classList.remove('hidden');
+        else clearBtn.classList.add('hidden');
+      }
+
+      renderProjectFilters();
+
+      if (prevHadQuery !== nowHasQuery && !activeProjectId && currentTabMode !== 'trash') {
+        loadPhotos();
+      } else {
+        applySearchAndRender();
+      }
+    }
+
+    function clearSearch() {
+      const input = document.getElementById('searchInput');
+      if (input) input.value = '';
+      handleSearchInput('');
+    }
+
+    // Switch between 'active' (En cours), 'archived' (Archives), and 'trash' (Corbeille 30j)
+    function switchTabMode(mode) {
+      currentTabMode = mode;
+      activeProjectId = null;
+      
+      const btnActive = document.getElementById('btnTabActive');
+      const btnArchived = document.getElementById('btnTabArchived');
+      const btnTrash = document.getElementById('btnTabTrash');
+      const trashBanner = document.getElementById('trashInfoBanner');
+      const chipsContainer = document.getElementById('projectFilterChips');
+
+      const inactiveClass = "px-2.5 py-1 text-xs font-semibold rounded-lg transition-all text-slate-400 hover:text-slate-200 flex items-center gap-1";
+
+      btnActive.className = mode === 'active'
+        ? "px-2.5 py-1 text-xs font-semibold rounded-lg transition-all bg-sky-500 text-white shadow-sm flex items-center gap-1"
+        : inactiveClass;
+
+      btnArchived.className = mode === 'archived'
+        ? "px-2.5 py-1 text-xs font-semibold rounded-lg transition-all bg-amber-600 text-white shadow-sm flex items-center gap-1"
+        : inactiveClass;
+
+      btnTrash.className = mode === 'trash'
+        ? "px-2.5 py-1 text-xs font-semibold rounded-lg transition-all bg-red-600 text-white shadow-sm flex items-center gap-1"
+        : inactiveClass;
+
+      if (mode === 'trash') {
+        if (trashBanner) {
+          trashBanner.classList.remove('hidden');
+          trashBanner.classList.add('flex');
+        }
+        if (chipsContainer) chipsContainer.classList.add('hidden');
+      } else {
+        if (trashBanner) {
+          trashBanner.classList.add('hidden');
+          trashBanner.classList.remove('flex');
+        }
+        if (chipsContainer) chipsContainer.classList.remove('hidden');
+      }
+
+      renderProjectOptions();
+      renderProjectFilters();
+      loadTrashCount();
+      loadPhotos();
+    }
+
+    async function loadProjects() {
+      try {
+        const res = await fetch('/api/projects');
+        projects = await res.json();
+        renderProjectOptions();
+        renderProjectFilters();
+        if (isCameraViewOpen) {
+          renderCameraProjectSlider();
+        }
+      } catch (err) {
+        console.error('Erreur chargement projets:', err);
+      }
+    }
+
+    function renderProjectOptions() {
+      const quickSelect = document.getElementById('quickProjectSelect');
+      const uploadSelect = document.getElementById('uploadProjectSelect');
+      
+      const isArch = currentTabMode === 'archived';
+      const listForQuick = projects.filter(p => !!p.is_archived === isArch);
+      const totalPhotos = listForQuick.reduce((acc, p) => acc + (p.photo_count || 0), 0);
+      let quickHtml = `<option value="">${isArch ? 'Tous archivés' : 'Tous en cours'} (${totalPhotos})</option>`;
+      let uploadHtml = '';
+
+      listForQuick.forEach(p => {
+        const namePart = (p.name && p.name !== p.code) ? ` — ${p.name}` : '';
+        quickHtml += `<option value="${p.id}">${p.is_archived ? '📦 ' : ''}${p.code}${namePart} (${p.photo_count})</option>`;
+      });
+
+      const activeProjects = projects.filter(p => !p.is_archived);
+      const archivedProjects = projects.filter(p => p.is_archived);
+
+      activeProjects.forEach(p => {
+        uploadHtml += `<option value="${p.id}">⚡ ${p.code} - ${p.name || ''}</option>`;
+      });
+      if (archivedProjects.length > 0) {
+        uploadHtml += `<optgroup label="Projets Archivés">`;
+        archivedProjects.forEach(p => {
+          uploadHtml += `<option value="${p.id}">📦 ${p.code} - ${p.name || ''}</option>`;
+        });
+        uploadHtml += `</optgroup>`;
+      }
+
+      quickSelect.innerHTML = quickHtml;
+      uploadSelect.innerHTML = uploadHtml;
+
+      quickSelect.value = activeProjectId ? String(activeProjectId) : '';
+      if (activeProjectId) {
+        uploadSelect.value = String(activeProjectId);
+      } else if (cameraSelectedProjectId) {
+        uploadSelect.value = String(cameraSelectedProjectId);
+      }
+    }
+
+    function renderProjectFilters() {
+      const container = document.getElementById('projectFilterChips');
+      if (currentTabMode === 'trash') {
+        container.innerHTML = '';
+        updateActiveProjectBanner();
+        return;
+      }
+
+      const q = searchQuery.trim().toLowerCase();
+      const isArch = currentTabMode === 'archived';
+
+      let filteredProjects = projects.filter(p => q ? true : (!!p.is_archived === isArch));
+      if (q) {
+        filteredProjects = filteredProjects.filter(p =>
+          (p.code || '').toLowerCase().includes(q) ||
+          (p.name || '').toLowerCase().includes(q) ||
+          (p.description || '').toLowerCase().includes(q)
+        );
+      }
+
+      const baseTabProjects = projects.filter(p => !!p.is_archived === isArch);
+      const totalPhotos = baseTabProjects.reduce((acc, p) => acc + (p.photo_count || 0), 0);
+
+      const labelAll = isArch ? 'Tous archivés' : 'Tous en cours';
+      const badgeColor = isArch ? 'bg-amber-600' : 'bg-sky-500';
+
+      let html = `
+        <button id="filterChip_all" onclick="filterByProject(null)" class="px-3 py-1 rounded-lg text-xs font-medium whitespace-nowrap transition-colors ${
+          activeProjectId === null
+            ? `${badgeColor} text-white shadow-sm`
+            : 'bg-slate-800/80 text-slate-400 hover:text-white hover:bg-slate-700/80'
+        }">
+          ${labelAll} (${totalPhotos})
+        </button>
+      `;
+
+      filteredProjects.forEach(p => {
+        const isSelected = activeProjectId === p.id;
+        const hasCustomName = p.name && p.name !== p.code;
+        const tooltip = [p.code, hasCustomName ? p.name : '', p.description || ''].filter(Boolean).join(' — ');
+        html += `
+          <button id="filterChip_${p.id}" onclick="filterByProject(${p.id})" title="${tooltip.replace(/"/g, '&quot;')}" class="px-3 py-1 rounded-lg text-xs font-medium whitespace-nowrap transition-colors flex items-center gap-1 ${
+            isSelected
+              ? `${badgeColor} text-white shadow-sm`
+              : 'bg-slate-800/80 text-slate-400 hover:text-white hover:bg-slate-700/80'
+          }">
+            <span>${p.is_archived ? '📦' : ''}</span>
+            <span class="font-semibold">${p.code}</span>
+            ${hasCustomName ? `<span class="opacity-90 font-normal truncate max-w-[110px]">· ${p.name}</span>` : ''}
+            <span class="opacity-75">(${p.photo_count || 0})</span>
+          </button>
+        `;
+      });
+
+      container.innerHTML = html;
+      updateActiveProjectBanner();
+    }
+
+    function updateActiveProjectBanner() {
+      const banner = document.getElementById('activeProjectInfoBanner');
+      const editBtn = document.getElementById('btnEditActiveProject');
+      if (!banner) return;
+
+      if (currentTabMode === 'trash' || !activeProjectId) {
+        banner.classList.add('hidden');
+        banner.classList.remove('flex');
+        if (editBtn) editBtn.classList.add('hidden');
+        return;
+      }
+
+      const proj = projects.find(p => p.id === activeProjectId);
+      if (!proj) {
+        banner.classList.add('hidden');
+        banner.classList.remove('flex');
+        if (editBtn) editBtn.classList.add('hidden');
+        return;
+      }
+
+      if (editBtn) editBtn.classList.remove('hidden');
+
+      const codeEl = document.getElementById('activeProjBannerCode');
+      const nameEl = document.getElementById('activeProjBannerName');
+      const descEl = document.getElementById('activeProjBannerDesc');
+
+      if (codeEl) codeEl.textContent = proj.code;
+      if (nameEl) {
+        nameEl.textContent = (proj.name && proj.name !== proj.code) ? `• ${proj.name}` : '';
+      }
+      if (descEl) {
+        descEl.textContent = proj.description ? `— ${proj.description}` : '— Aucune description';
+      }
+
+      banner.classList.remove('hidden');
+      banner.classList.add('flex');
+    }
+
+    function filterByProject(projectId) {
+      if (currentTabMode === 'trash') {
+        switchTabMode('active');
+      }
+      activeProjectId = projectId;
+      if (projectId) {
+        cameraSelectedProjectId = projectId;
+      }
+      renderProjectFilters();
+      document.getElementById('quickProjectSelect').value = projectId ? String(projectId) : '';
+
+      // Scroll active chip into center view
+      setTimeout(() => {
+        const chipEl = document.getElementById(projectId ? `filterChip_${projectId}` : 'filterChip_all');
+        if (chipEl) {
+          chipEl.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+        }
+      }, 30);
+
+      loadPhotos();
+    }
+
+    function cycleGalleryProject(step) {
+      if (currentTabMode === 'trash') return;
+      const isArch = currentTabMode === 'archived';
+      const q = searchQuery.trim().toLowerCase();
+      let list = projects.filter(p => q ? true : (!!p.is_archived === isArch));
+      if (q) {
+        list = list.filter(p =>
+          (p.code || '').toLowerCase().includes(q) ||
+          (p.name || '').toLowerCase().includes(q)
+        );
+      }
+      const order = [null, ...list.map(p => p.id)];
+      if (order.length <= 1) return;
+
+      const curIdx = order.indexOf(activeProjectId);
+      const safeIdx = curIdx === -1 ? 0 : curIdx;
+      const nextIdx = (safeIdx + step + order.length) % order.length;
+      const nextProjId = order[nextIdx];
+      filterByProject(nextProjId);
+
+      const projObj = nextProjId ? projects.find(p => p.id === nextProjId) : null;
+      const label = projObj ? `Projet : ${projObj.code}` : (isArch ? 'Tous archivés' : 'Tous en cours');
+      showToast(label, '📂');
+    }
+
+    document.getElementById('quickProjectSelect').addEventListener('change', (e) => {
+      const val = e.target.value;
+      if (!val) {
+        filterByProject(null);
+      } else {
+        const parsed = parseInt(val, 10);
+        if (!isNaN(parsed)) filterByProject(parsed);
+      }
+    });
+
+    async function loadPhotos() {
+      const loader = document.getElementById('loadingIndicator');
+      const grid = document.getElementById('photosGrid');
+      const emptyState = document.getElementById('emptyState');
+
+      loader.classList.remove('hidden');
+      grid.innerHTML = '';
+      emptyState.classList.add('hidden');
+
+      try {
+        let url;
+        if (currentTabMode === 'trash') {
+          url = `/api/photos?trashed=true`;
+        } else if (activeProjectId) {
+          url = `/api/photos?project_id=${activeProjectId}`;
+        } else if (searchQuery.trim().length > 0) {
+          url = `/api/photos`;
+        } else {
+          url = `/api/photos?archived=${currentTabMode === 'archived'}`;
+        }
+        const res = await fetch(url);
+        photos = await res.json();
+
+        loader.classList.add('hidden');
+        updateCameraLatestThumbnail();
+        applySearchAndRender();
+      } catch (err) {
+        loader.classList.add('hidden');
+        showToast('Erreur chargement photos', '✗', true);
+      }
+    }
+
+    function applySearchAndRender() {
+      const grid = document.getElementById('photosGrid');
+      const emptyState = document.getElementById('emptyState');
+      const q = searchQuery.trim().toLowerCase();
+
+      if (!q) {
+        displayedPhotos = [...photos];
+      } else {
+        displayedPhotos = photos.filter(ph => {
+          const pCode = (ph.project_code || '').toLowerCase();
+          const pName = (ph.project_name || '').toLowerCase();
+          const note = (ph.note || '').toLowerCase();
+          const fname = (ph.original_name || '').toLowerCase();
+          const fdate = formatDate(ph.created_at).toLowerCase();
+          return pCode.includes(q) || pName.includes(q) || note.includes(q) || fname.includes(q) || fdate.includes(q);
+        });
+      }
+
+      if (!displayedPhotos || displayedPhotos.length === 0) {
+        grid.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        const title = document.getElementById('emptyStateTitle');
+        const desc = document.getElementById('emptyStateDesc');
+        const btnArchiveSwitch = document.getElementById('emptyStateArchiveBtn');
+        const btnCam = document.getElementById('emptyStateCameraBtn');
+        
+        const archivedPhotosCount = projects.filter(p => p.is_archived).reduce((acc, p) => acc + (p.photo_count || 0), 0);
+
+        if (currentTabMode === 'trash') {
+          if (title) title.textContent = "La corbeille est vide";
+          if (desc) desc.textContent = "Les photos supprimées apparaissent ici et sont conservées pendant 30 jours.";
+          if (btnArchiveSwitch) btnArchiveSwitch.classList.add('hidden');
+          if (btnCam) btnCam.classList.add('hidden');
+        } else if (q) {
+          if (title) title.textContent = `Aucun résultat pour "${searchQuery.trim()}"`;
+          if (desc) desc.textContent = "Essayez un autre code projet ou un autre mot-clé de note.";
+          if (btnArchiveSwitch) btnArchiveSwitch.classList.add('hidden');
+          if (btnCam) btnCam.classList.remove('hidden');
+        } else if (currentTabMode === 'active' && archivedPhotosCount > 0) {
+          if (title) title.textContent = "Aucune photo dans les projets en cours";
+          if (desc) desc.textContent = `Vous avez ${archivedPhotosCount} photo(s) conservée(s) dans vos projets archivés.`;
+          if (btnArchiveSwitch) btnArchiveSwitch.classList.remove('hidden');
+          if (btnCam) btnCam.classList.remove('hidden');
+        } else {
+          if (title) title.textContent = currentTabMode === 'archived' ? "Aucune photo archivée" : "Aucune photo pour l'instant";
+          if (desc) desc.textContent = currentTabMode === 'archived' ? "Les projets archivés apparaîtront ici." : "Prenez une photo ou déposez-en depuis votre appareil.";
+          if (btnArchiveSwitch) btnArchiveSwitch.classList.add('hidden');
+          if (btnCam) btnCam.classList.remove('hidden');
+        }
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      renderPhotosGrid();
+    }
+
+    function renderPhotosGrid() {
+      const grid = document.getElementById('photosGrid');
+      const isTrashView = currentTabMode === 'trash';
+
+      grid.innerHTML = displayedPhotos.map(ph => {
+        const isVid = isVideoItem(ph);
+        const daysRem = ph.days_remaining != null ? ph.days_remaining : 30;
+        return `
+        <div class="group relative rounded-2xl overflow-hidden bg-slate-900 border ${isTrashView ? 'border-red-900/40' : 'border-slate-800/80 hover:border-slate-700'} shadow-sm transition-all flex flex-col cursor-pointer" onclick="openLightbox(${ph.id})">
+          <div class="aspect-square bg-slate-950 overflow-hidden relative">
+            <img src="/api/photos/${ph.id}/thumb" alt="${ph.original_name}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300 ${isTrashView ? 'opacity-80' : ''}" />
+            
+            <!-- Top-left Project & Status Badges -->
+            <div class="absolute top-2 left-2 pointer-events-none flex items-center gap-1 flex-wrap">
+              <span class="px-2 py-0.5 text-[10px] font-bold rounded-md bg-slate-950/80 ${ph.project_is_archived ? 'text-amber-400 border-amber-500/40' : 'text-sky-400 border-sky-500/30'} border backdrop-blur-sm">
+                ${ph.project_is_archived ? '📦 ' : ''}${ph.project_code || 'GÉNÉRAL'}
+              </span>
+              ${isVid ? `<span class="px-1.5 py-0.5 text-[10px] font-bold rounded-md bg-red-600/90 text-white backdrop-blur-sm">▶ VIDÉO</span>` : ''}
+              ${isTrashView ? `<span class="px-1.5 py-0.5 text-[10px] font-bold rounded-md bg-red-950/90 text-red-300 border border-red-500/40 backdrop-blur-sm">⏳ ${daysRem}j</span>` : ''}
+            </div>
+
+            <!-- Bottom-right Action Button: Restore (if in Trash) or Download -->
+            ${isTrashView ? `
+              <button onclick="restorePhotoFromCard(event, ${ph.id})" class="absolute bottom-2 right-2 px-2 py-1 rounded-lg bg-emerald-600/90 hover:bg-emerald-500 text-white text-[10px] font-bold shadow-lg backdrop-blur-sm transition-all flex items-center gap-1" title="Restaurer cette photo">
+                <span>↩️</span> Restaurer
+              </button>
+            ` : `
+              <a href="/api/photos/${ph.id}/download" onclick="event.stopPropagation()" class="absolute bottom-2 right-2 p-1.5 rounded-lg bg-slate-950/80 hover:bg-sky-500 text-slate-300 hover:text-white border border-slate-700/60 backdrop-blur-sm transition-all" title="Télécharger">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+              </a>
+            `}
+          </div>
+
+          <div class="p-2 sm:p-2.5 flex flex-col gap-0.5">
+            <div class="flex items-center justify-between text-[11px] text-slate-400">
+              <span class="truncate">${formatDate(ph.created_at)}</span>
+              <span class="text-[10px] text-slate-500 font-mono">${formatBytes(ph.file_size)}</span>
+            </div>
+            ${ph.note ? `<p class="text-[11px] text-sky-300/90 italic truncate mt-0.5">“${ph.note}”</p>` : ''}
+          </div>
+        </div>
+      `}).join('');
+    }
+
+    async function restorePhotoFromCard(event, photoId) {
+      event.stopPropagation();
+      try {
+        const res = await fetch(`/api/photos/${photoId}/restore`, { method: 'POST' });
+        if (!res.ok) throw new Error('Erreur restauration');
+        showToast('Photo restaurée avec succès ↩️');
+        await loadProjects();
+        await loadTrashCount();
+        await loadPhotos();
+      } catch (err) {
+        showToast(err.message, '✗', true);
+      }
+    }
+
+    async function confirmEmptyTrash() {
+      if (!confirm('Voulez-vous vider la corbeille ? Tous les éléments seront supprimés définitivement.')) return;
+      try {
+        const res = await fetch('/api/trash/empty', { method: 'DELETE' });
+        if (!res.ok) throw new Error('Erreur vidage corbeille');
+        const data = await res.json();
+        showToast(data.message || 'Corbeille vidée');
+        await loadTrashCount();
+        await loadPhotos();
+      } catch (err) {
+        showToast(err.message, '✗', true);
+      }
+    }
+
+    function handleFileSelected(event) {
+      const files = Array.from(event.target.files);
+      if (!files || files.length === 0) return;
+      setupUploadQueue(files);
+      event.target.value = '';
+    }
+
+    function setupUploadQueue(files) {
+      uploadQueue = files.filter(f =>
+        f.type.startsWith('image/') ||
+        f.type.startsWith('video/') ||
+        f.name.match(/\.(jpg|jpeg|png|webp|heic|gif|mp4|webm|mov|mkv|avi|m4v)$/i)
+      );
+      if (uploadQueue.length === 0) {
+        showToast("Aucun fichier photo ou vidéo valide", "⚠️", true);
+        return;
+      }
+
+      const singleBox = document.getElementById('singlePreviewBox');
+      const multiBox = document.getElementById('multiPreviewBox');
+      const title = document.getElementById('uploadModalTitle');
+      const btnText = document.getElementById('btnSubmitUploadText');
+      const previewImg = document.getElementById('uploadPreviewImg');
+      const previewVid = document.getElementById('uploadPreviewVideo');
+
+      if (uploadQueue.length === 1) {
+        singleBox.classList.remove('hidden');
+        multiBox.classList.add('hidden');
+        const f = uploadQueue[0];
+        const isVid = f.type.startsWith('video/') || /\.(mp4|webm|mov|mkv|avi|m4v)$/i.test(f.name);
+        if (isVid) {
+          previewImg.classList.add('hidden');
+          previewVid.classList.remove('hidden');
+          previewVid.src = URL.createObjectURL(f);
+          title.textContent = 'Nouvelle vidéo';
+          btnText.textContent = 'Enregistrer la vidéo';
+        } else {
+          previewVid.classList.add('hidden');
+          previewImg.classList.remove('hidden');
+          previewImg.src = URL.createObjectURL(f);
+          title.textContent = 'Nouvelle photo';
+          btnText.textContent = 'Enregistrer la photo';
+        }
+      } else {
+        singleBox.classList.add('hidden');
+        multiBox.classList.remove('hidden');
+        title.textContent = `${uploadQueue.length} fichiers sélectionnés`;
+        btnText.textContent = `Enregistrer les ${uploadQueue.length} fichiers`;
+        renderMultiPreviews();
+      }
+
+      if (activeProjectId) {
+        document.getElementById('uploadProjectSelect').value = String(activeProjectId);
+      } else if (cameraSelectedProjectId) {
+        document.getElementById('uploadProjectSelect').value = String(cameraSelectedProjectId);
+      }
+
+      document.getElementById('uploadProgressBarContainer').classList.add('hidden');
+      document.getElementById('btnSubmitUpload').disabled = false;
+      document.getElementById('uploadModal').classList.remove('hidden');
+    }
+
+    function renderMultiPreviews() {
+      const container = document.getElementById('multiPreviewGrid');
+      const countLabel = document.getElementById('multiCountLabel');
+      if (countLabel) {
+        countLabel.textContent = `${uploadQueue.length} fichier${uploadQueue.length > 1 ? 's' : ''} sélectionné${uploadQueue.length > 1 ? 's' : ''}`;
+      }
+      container.innerHTML = uploadQueue.map((file, idx) => {
+        const isVid = file.type.startsWith('video/') || /\.(mp4|webm|mov|mkv)$/i.test(file.name);
+        return `
+        <div class="relative aspect-square rounded-lg overflow-hidden bg-slate-900 border border-slate-800 group flex items-center justify-center">
+          ${isVid
+            ? `<div class="text-xs font-bold text-red-400">▶ VID</div>`
+            : `<img src="${URL.createObjectURL(file)}" class="w-full h-full object-cover" />`
+          }
+          <button onclick="removeFileFromQueue(${idx})" class="absolute top-1 right-1 p-0.5 rounded-full bg-black/75 hover:bg-red-600 text-white transition-colors" title="Retirer">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+          </button>
+        </div>
+      `}).join('');
+    }
+
+    function removeFileFromQueue(index) {
+      uploadQueue.splice(index, 1);
+      if (uploadQueue.length === 0) {
+        closeUploadModal();
+        return;
+      }
+      setupUploadQueue(uploadQueue);
+    }
+
+    function closeUploadModal() {
+      document.getElementById('uploadModal').classList.add('hidden');
+      const previewVid = document.getElementById('uploadPreviewVideo');
+      if (previewVid) {
+        previewVid.pause();
+        previewVid.src = '';
+      }
+      uploadQueue = [];
+    }
+
+    async function submitUpload() {
+      if (!uploadQueue || uploadQueue.length === 0) return;
+
+      const projectId = document.getElementById('uploadProjectSelect').value;
+      const note = document.getElementById('uploadNoteInput').value;
+
+      const btn = document.getElementById('btnSubmitUpload');
+      const progressContainer = document.getElementById('uploadProgressBarContainer');
+      const progressBar = document.getElementById('uploadProgressBar');
+      const statusText = document.getElementById('uploadStatusText');
+
+      btn.disabled = true;
+      progressContainer.classList.remove('hidden');
+      progressBar.style.width = '5%';
+
+      const total = uploadQueue.length;
+      let uploaded = 0;
+      let errors = 0;
+
+      for (let i = 0; i < total; i++) {
+        const file = uploadQueue[i];
+        statusText.textContent = total === 1 ? 'Envoi en cours...' : `Téléversement ${i + 1} / ${total}...`;
+
+        const formData = new FormData();
+        formData.append('file', file);
+        if (projectId) formData.append('project_id', projectId);
+        if (note) formData.append('note', note);
+        if (file.lastModified) {
+          formData.append('last_modified', file.lastModified.toString());
+        }
+
+        try {
+          const res = await fetch('/api/photos/upload', {
+            method: 'POST',
+            body: formData
+          });
+          if (!res.ok) throw new Error("Erreur téléversement");
+          uploaded++;
+        } catch (err) {
+          errors++;
+          console.error("Upload error for file", file.name, err);
+        }
+
+        const percent = Math.round(((i + 1) / total) * 100);
+        progressBar.style.width = `${percent}%`;
+      }
+
+      if (errors > 0) {
+        showToast(`${uploaded} envoyé(s), ${errors} échec(s)`, '⚠️', true);
+      } else {
+        showToast(total > 1 ? `${total} fichiers enregistrés !` : "Enregistré avec succès !");
+      }
+
+      document.getElementById('uploadNoteInput').value = '';
+
+      setTimeout(() => {
+        closeUploadModal();
+        loadProjects();
+        loadPhotos();
+      }, 400);
+    }
+
+    function openNewProjectModal() {
+      document.getElementById('newProjectCode').value = '';
+      document.getElementById('newProjectName').value = '';
+      const descEl = document.getElementById('newProjectDesc');
+      if (descEl) descEl.value = '';
+      document.getElementById('newProjectModal').classList.remove('hidden');
+    }
+
+    function closeNewProjectModal() {
+      document.getElementById('newProjectModal').classList.add('hidden');
+    }
+
+    async function submitNewProject() {
+      const code = document.getElementById('newProjectCode').value.trim();
+      const name = document.getElementById('newProjectName').value.trim();
+      const descEl = document.getElementById('newProjectDesc');
+      const description = descEl ? descEl.value.trim() : '';
+      const btn = document.getElementById('btnCreateProjectSubmit');
+
+      if (!code) {
+        showToast('Le numéro de projet est requis', '⚠️', true);
+        return;
+      }
+
+      if (btn) btn.disabled = true;
+
+      try {
+        const res = await fetch('/api/projects', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ code, name, description })
+        });
+
+        if (!res.ok) {
+          const err = await res.json();
+          throw new Error(err.detail || 'Erreur création');
+        }
+
+        const project = await res.json();
+        closeNewProjectModal();
+        showToast(`Projet ${project.code} créé !`);
+
+        cameraSelectedProjectId = project.id;
+        activeProjectId = project.id;
+        await loadProjects();
+        document.getElementById('uploadProjectSelect').value = String(project.id);
+        if (isCameraViewOpen) {
+          selectCameraProject(project.id, true);
+        } else {
+          filterByProject(project.id);
+        }
+      } catch (err) {
+        showToast(err.message, '✗', true);
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    function openEditActiveProjectModal() {
+      if (!activeProjectId) return;
+      openEditProjectModal(activeProjectId);
+    }
+
+    function openEditProjectModal(projectId) {
+      const proj = projects.find(p => p.id === projectId);
+      if (!proj) return;
+      document.getElementById('editProjectId').value = String(proj.id);
+      document.getElementById('editProjectCode').value = proj.code || '';
+      document.getElementById('editProjectName').value = (proj.name && proj.name !== proj.code) ? proj.name : (proj.name || '');
+      document.getElementById('editProjectDesc').value = proj.description || '';
+      document.getElementById('editProjectModal').classList.remove('hidden');
+    }
+
+    function closeEditProjectModal() {
+      document.getElementById('editProjectModal').classList.add('hidden');
+    }
+
+    async function submitEditProject() {
+      const projectId = parseInt(document.getElementById('editProjectId').value, 10);
+      if (!projectId) return;
+
+      const code = document.getElementById('editProjectCode').value.trim();
+      const name = document.getElementById('editProjectName').value.trim();
+      const description = document.getElementById('editProjectDesc').value.trim();
+      const btn = document.getElementById('btnEditProjectSubmit');
+
+      if (!code) {
+        showToast('Le code du projet est requis', '⚠️', true);
+        return;
+      }
+
+      if (btn) btn.disabled = true;
+
+      try {
+        const res = await fetch(`/api/projects/${projectId}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ code, name, description })
+        });
+
+        if (!res.ok) {
+          const err = await res.json();
+          throw new Error(err.detail || 'Erreur modification');
+        }
+
+        const updated = await res.json();
+        closeEditProjectModal();
+        showToast(`Projet ${updated.code} mis à jour !`);
+
+        await loadProjects();
+        const mgrModal = document.getElementById('projectsManagerModal');
+        if (mgrModal && !mgrModal.classList.contains('hidden')) {
+          renderProjectsManagerList();
+        }
+        await loadPhotos();
+      } catch (err) {
+        showToast(err.message, '✗', true);
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    // Lightbox handlers (Photo & Video & Trash Support)
+    function openLightbox(photoId) {
+      const list = displayedPhotos && displayedPhotos.length > 0 ? displayedPhotos : photos;
+      const idx = list.findIndex(p => p.id === photoId);
+      const photo = idx !== -1 ? list[idx] : photos.find(p => p.id === photoId);
+      if (!photo) return;
+
+      currentLightboxPhoto = photo;
+
+      const imgEl = document.getElementById('lbImage');
+      const vidEl = document.getElementById('lbVideo');
+      const isVid = isVideoItem(photo);
+      const isTrashed = !!photo.deleted_at;
+
+      if (isVid) {
+        imgEl.classList.add('hidden');
+        imgEl.src = '';
+        vidEl.classList.remove('hidden');
+        vidEl.src = `/api/photos/${photo.id}/file`;
+      } else {
+        vidEl.pause();
+        vidEl.classList.add('hidden');
+        vidEl.src = '';
+        imgEl.classList.remove('hidden');
+        imgEl.src = `/api/photos/${photo.id}/file`;
+      }
+
+      const badge = document.getElementById('lbProjectBadge');
+      if (isTrashed) {
+        badge.textContent = `🗑️ ${photo.project_code || 'GÉNÉRAL'} (${photo.days_remaining || 30}j restants)`;
+        badge.className = "px-2.5 py-1 text-xs font-semibold rounded-lg bg-red-500/20 text-red-300 border border-red-500/30";
+      } else if (photo.project_is_archived) {
+        badge.textContent = `📦 ${photo.project_code || 'GÉNÉRAL'} (Archivé)`;
+        badge.className = "px-2.5 py-1 text-xs font-semibold rounded-lg bg-amber-500/20 text-amber-400 border border-amber-500/30";
+      } else {
+        badge.textContent = photo.project_code || 'GÉNÉRAL';
+        badge.className = "px-2.5 py-1 text-xs font-semibold rounded-lg bg-sky-500/20 text-sky-400 border border-sky-500/30";
+      }
+
+      const normalActions = document.getElementById('lbNormalActions');
+      const trashActions = document.getElementById('lbTrashActions');
+      if (isTrashed) {
+        normalActions.classList.add('hidden');
+        trashActions.classList.remove('hidden');
+        trashActions.classList.add('flex');
+      } else {
+        trashActions.classList.add('hidden');
+        trashActions.classList.remove('flex');
+        normalActions.classList.remove('hidden');
+      }
+
+      const counterEl = document.getElementById('lbCounter');
+      if (counterEl) {
+        counterEl.textContent = idx !== -1 ? `${idx + 1} / ${list.length}` : '';
+      }
+
+      const prevBtn = document.getElementById('lbPrevBtn');
+      const nextBtn = document.getElementById('lbNextBtn');
+      if (prevBtn && nextBtn) {
+        const showNav = list.length > 1;
+        prevBtn.style.display = showNav ? 'flex' : 'none';
+        nextBtn.style.display = showNav ? 'flex' : 'none';
+      }
+
+      const dateFormatted = formatDate(photo.created_at);
+      document.getElementById('lbDateText').textContent = dateFormatted;
+      document.getElementById('lbFilename').textContent = photo.original_name;
+      const dimText = (photo.width && photo.height) ? ` • ${photo.width}×${photo.height} px` : (isVid ? ' • Vidéo' : '');
+      document.getElementById('lbMetaInfo').textContent = `${formatBytes(photo.file_size)}${dimText}${dateFormatted ? ' • ' + dateFormatted : ''}`;
+
+      const noteBox = document.getElementById('lbNoteBox');
+      const noteEl = document.getElementById('lbNote');
+      if (photo.note && photo.note.trim()) {
+        noteEl.textContent = `“${photo.note.trim()}”`;
+        if (noteBox) noteBox.classList.remove('hidden');
+      } else {
+        noteEl.textContent = '';
+        if (noteBox) noteBox.classList.add('hidden');
+      }
+      
+      const downloadBtn = document.getElementById('lbDownloadBtn');
+      downloadBtn.href = `/api/photos/${photo.id}/download`;
+
+      document.getElementById('lightboxModal').classList.remove('hidden');
+    }
+
+    function navigateLightbox(step) {
+      if (!currentLightboxPhoto) return;
+      const list = displayedPhotos && displayedPhotos.length > 0 ? displayedPhotos : photos;
+      if (!list || list.length <= 1) return;
+
+      const currentIndex = list.findIndex(p => p.id === currentLightboxPhoto.id);
+      if (currentIndex === -1) return;
+
+      const nextIndex = (currentIndex + step + list.length) % list.length;
+      openLightbox(list[nextIndex].id);
+    }
+
+    function closeLightbox() {
+      const vidEl = document.getElementById('lbVideo');
+      if (vidEl) {
+        vidEl.pause();
+        vidEl.src = '';
+      }
+      document.getElementById('lightboxModal').classList.add('hidden');
+      currentLightboxPhoto = null;
+    }
+
+    async function restoreCurrentLightboxPhoto() {
+      if (!currentLightboxPhoto) return;
+      try {
+        const res = await fetch(`/api/photos/${currentLightboxPhoto.id}/restore`, { method: 'POST' });
+        if (!res.ok) throw new Error('Erreur restauration');
+        showToast('Média restauré dans son projet ↩️');
+        closeLightbox();
+        await loadProjects();
+        await loadTrashCount();
+        await loadPhotos();
+      } catch (err) {
+        showToast(err.message, '✗', true);
+      }
+    }
+
+    async function promptEditPhotoNote() {
+      if (!currentLightboxPhoto) return;
+      const newNote = prompt("Info / Note sur ce média :", currentLightboxPhoto.note || '');
+      if (newNote === null) return;
+
+      try {
+        const res = await fetch(`/api/photos/${currentLightboxPhoto.id}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ note: newNote.trim() })
+        });
+        if (!res.ok) throw new Error('Erreur mise à jour note');
+        const updated = await res.json();
+        currentLightboxPhoto.note = updated.note;
+        const pInList = photos.find(p => p.id === updated.id);
+        if (pInList) pInList.note = updated.note;
+        const noteBox = document.getElementById('lbNoteBox');
+        const noteEl = document.getElementById('lbNote');
+        if (updated.note && updated.note.trim()) {
+          noteEl.textContent = `“${updated.note.trim()}”`;
+          if (noteBox) noteBox.classList.remove('hidden');
+        } else {
+          noteEl.textContent = '';
+          if (noteBox) noteBox.classList.add('hidden');
+        }
+        applySearchAndRender();
+        showToast('Note enregistrée');
+      } catch (err) {
+        showToast(err.message, '✗', true);
+      }
+    }
+
+    async function promptChangePhotoProject() {
+      if (!currentLightboxPhoto) return;
+      const projectOptions = projects.map(p => `${p.id}: ${p.code}`).join('\n');
+      const chosen = prompt(`Entrez l'ID du nouveau projet :\n${projectOptions}`, currentLightboxPhoto.project_id || '');
+      if (chosen === null) return;
+
+      try {
+        const res = await fetch(`/api/photos/${currentLightboxPhoto.id}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ project_id: parseInt(chosen, 10) })
+        });
+        if (!res.ok) throw new Error('Erreur mise à jour');
+        showToast('Projet mis à jour');
+        closeLightbox();
+        loadProjects();
+        loadPhotos();
+      } catch (err) {
+        showToast(err.message, '✗', true);
+      }
+    }
+
+    async function confirmDeleteCurrentPhoto(permanent = false) {
+      if (!currentLightboxPhoto) return;
+      const isAlreadyTrashed = !!currentLightboxPhoto.deleted_at;
+      const isPerm = permanent || isAlreadyTrashed;
+
+      if (isPerm) {
+        if (!confirm('Voulez-vous supprimer DÉFINITIVEMENT ce fichier ? Cette action est irréversible.')) return;
+      }
+
+      try {
+        const res = await fetch(`/api/photos/${currentLightboxPhoto.id}?permanent=${isPerm}`, {
+          method: 'DELETE'
+        });
+        if (!res.ok) throw new Error('Erreur suppression');
+        showToast(isPerm ? 'Supprimé définitivement' : 'Placé dans la corbeille (30 jours) 🗑️');
+        closeLightbox();
+        await loadProjects();
+        await loadTrashCount();
+        await loadPhotos();
+      } catch (err) {
+        showToast(err.message, '✗', true);
+      }
+    }
+
+    // Touch Swipe support for Lightbox (Left / Right -> Next / Previous Photo)
+    let touchStartX = 0;
+    let touchStartY = 0;
+    const lbModalEl = document.getElementById('lightboxModal');
+    if (lbModalEl) {
+      lbModalEl.addEventListener('touchstart', (e) => {
+        if (!currentLightboxPhoto || !e.changedTouches || e.changedTouches.length === 0) return;
+        touchStartX = e.changedTouches[0].clientX;
+        touchStartY = e.changedTouches[0].clientY;
+      }, { passive: true });
+
+      lbModalEl.addEventListener('touchmove', (e) => {
+        if (!currentLightboxPhoto || !e.changedTouches || e.changedTouches.length === 0) return;
+        const dx = e.changedTouches[0].clientX - touchStartX;
+        const dy = e.changedTouches[0].clientY - touchStartY;
+        if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 12) {
+          const imgEl = document.getElementById('lbImage');
+          if (imgEl && !imgEl.classList.contains('hidden')) {
+            imgEl.style.transform = `translateX(${Math.round(dx * 0.35)}px)`;
+          }
+        }
+      }, { passive: true });
+
+      lbModalEl.addEventListener('touchend', (e) => {
+        if (!currentLightboxPhoto || !e.changedTouches || e.changedTouches.length === 0) return;
+        const imgEl = document.getElementById('lbImage');
+        if (imgEl) imgEl.style.transform = '';
+
+        const diffX = e.changedTouches[0].clientX - touchStartX;
+        const diffY = e.changedTouches[0].clientY - touchStartY;
+
+        if (Math.abs(diffX) > Math.abs(diffY) && Math.abs(diffX) > 35) {
+          if (diffX < 0) {
+            // Swipe left -> Next photo
+            navigateLightbox(1);
+          } else {
+            // Swipe right -> Previous photo
+            navigateLightbox(-1);
+          }
+        }
+      }, { passive: true });
+    }
+
+    // Touch Swipe support on Gallery View (Left / Right -> Switch Project)
+    let galTouchStartX = 0;
+    let galTouchStartY = 0;
+    let galIgnoreSwipe = false;
+    const galViewEl = document.getElementById('galleryView');
+    if (galViewEl) {
+      galViewEl.addEventListener('touchstart', (e) => {
+        if (isCameraViewOpen || currentLightboxPhoto || !e.changedTouches || e.changedTouches.length === 0) return;
+        // Do not hijack horizontal scroll on the filter chips row or inputs
+        const target = e.target;
+        if (target && (target.closest('#projectFilterChips') || target.closest('input') || target.closest('select'))) {
+          galIgnoreSwipe = true;
+          return;
+        }
+        galIgnoreSwipe = false;
+        galTouchStartX = e.changedTouches[0].clientX;
+        galTouchStartY = e.changedTouches[0].clientY;
+      }, { passive: true });
+
+      galViewEl.addEventListener('touchend', (e) => {
+        if (galIgnoreSwipe || isCameraViewOpen || currentLightboxPhoto || !e.changedTouches || e.changedTouches.length === 0) return;
+        const diffX = e.changedTouches[0].clientX - galTouchStartX;
+        const diffY = e.changedTouches[0].clientY - galTouchStartY;
+
+        // Horizontal swipe must be clearly horizontal and > 50px
+        if (Math.abs(diffX) > Math.abs(diffY) * 1.3 && Math.abs(diffX) > 50) {
+          if (diffX < 0) {
+            // Swipe left -> Next project
+            cycleGalleryProject(1);
+          } else {
+            // Swipe right -> Previous project
+            cycleGalleryProject(-1);
+          }
+        }
+      }, { passive: true });
+    }
+
+    // Projects Manager Modal
+    function openProjectsManagerModal() {
+      renderProjectsManagerList();
+      document.getElementById('projectsManagerModal').classList.remove('hidden');
+    }
+
+    function closeProjectsManagerModal() {
+      document.getElementById('projectsManagerModal').classList.add('hidden');
+    }
+
+    function renderProjectsManagerList() {
+      const container = document.getElementById('managerProjectsList');
+      if (!container) return;
+
+      const activeList = projects.filter(p => !p.is_archived);
+      const archivedList = projects.filter(p => p.is_archived);
+
+      let html = '';
+
+      html += `
+        <div class="mb-3">
+          <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2 flex items-center justify-between">
+            <span>⚡ Projets en cours (${activeList.length})</span>
+          </div>
+          <div class="space-y-1.5">
+      `;
+      if (activeList.length === 0) {
+        html += `<p class="text-xs text-slate-500 italic p-2.5 bg-slate-950/40 rounded-xl">Aucun projet en cours.</p>`;
+      } else {
+        activeList.forEach(p => {
+          html += `
+            <div class="flex items-center justify-between p-2.5 bg-slate-950/60 border border-slate-800/80 rounded-xl gap-2">
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="font-bold text-xs text-white">${p.code}</span>
+                  ${p.name && p.name !== p.code ? `<span class="text-xs font-medium text-slate-300">· ${p.name}</span>` : ''}
+                  <span class="text-[10px] text-sky-400 bg-sky-500/10 border border-sky-500/20 px-1.5 py-0.5 rounded font-mono">${p.photo_count} photos</span>
+                </div>
+                ${p.description ? `<p class="text-[11px] text-slate-400 italic truncate mt-0.5">${p.description}</p>` : ''}
+              </div>
+              <div class="flex items-center gap-1.5 flex-shrink-0">
+                <button onclick="openEditProjectModal(${p.id})" class="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-lg text-xs font-medium transition-all" title="Modifier le nom et la description">
+                  ✏️
+                </button>
+                <button onclick="toggleProjectArchive(${p.id}, true)" class="px-2.5 py-1 bg-amber-950/40 hover:bg-amber-900/60 text-amber-300 border border-amber-800/50 rounded-lg text-xs font-medium transition-all" title="Archiver">
+                  📦 Archiver
+                </button>
+                ${p.photo_count === 0 ? `
+                  <button onclick="confirmDeleteProject(${p.id})" class="p-1 text-slate-500 hover:text-red-400 hover:bg-red-950/40 rounded-lg transition-all" title="Supprimer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                  </button>
+                ` : ''}
+              </div>
+            </div>
+          `;
+        });
+      }
+      html += `</div></div>`;
+
+      html += `
+        <div class="mt-4">
+          <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2 flex items-center justify-between">
+            <span>📦 Projets Archivés (${archivedList.length})</span>
+          </div>
+          <div class="space-y-1.5">
+      `;
+      if (archivedList.length === 0) {
+        html += `<p class="text-xs text-slate-500 italic p-2.5 bg-slate-950/40 rounded-xl">Aucun projet archivé.</p>`;
+      } else {
+        archivedList.forEach(p => {
+          html += `
+            <div class="flex items-center justify-between p-2.5 bg-slate-950/60 border border-slate-800/80 rounded-xl gap-2 opacity-90">
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="font-bold text-xs text-amber-300">📦 ${p.code}</span>
+                  ${p.name && p.name !== p.code ? `<span class="text-xs font-medium text-slate-300">· ${p.name}</span>` : ''}
+                  <span class="text-[10px] text-amber-400 bg-amber-500/10 border border-amber-500/20 px-1.5 py-0.5 rounded font-mono">${p.photo_count} photos</span>
+                </div>
+                ${p.description ? `<p class="text-[11px] text-slate-400 italic truncate mt-0.5">${p.description}</p>` : ''}
+              </div>
+              <div class="flex items-center gap-1.5 flex-shrink-0">
+                <button onclick="openEditProjectModal(${p.id})" class="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-lg text-xs font-medium transition-all" title="Modifier le nom et la description">
+                  ✏️
+                </button>
+                <button onclick="toggleProjectArchive(${p.id}, false)" class="px-2.5 py-1 bg-sky-950/40 hover:bg-sky-900/60 text-sky-300 border border-sky-800/50 rounded-lg text-xs font-medium transition-all" title="Réactiver">
+                  ↩️ Réactiver
+                </button>
+                ${p.photo_count === 0 ? `
+                  <button onclick="confirmDeleteProject(${p.id})" class="p-1 text-slate-500 hover:text-red-400 hover:bg-red-950/40 rounded-lg transition-all" title="Supprimer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                  </button>
+                ` : ''}
+              </div>
+            </div>
+          `;
+        });
+      }
+      html += `</div></div>`;
+
+      container.innerHTML = html;
+    }
+
+    async function toggleProjectArchive(projectId, makeArchived) {
+      try {
+        const res = await fetch(`/api/projects/${projectId}/archive`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ is_archived: makeArchived })
+        });
+        if (!res.ok) throw new Error("Erreur mise à jour archive");
+        showToast(makeArchived ? "Projet archivé 📦" : "Projet réactivé ⚡");
+        await loadProjects();
+        renderProjectsManagerList();
+        loadPhotos();
+      } catch (err) {
+        showToast(err.message, '✗', true);
+      }
+    }
+
+    async function confirmDeleteProject(projectId) {
+      if (!confirm("Voulez-vous supprimer définitivement ce projet vide ?")) return;
+      try {
+        const res = await fetch(`/api/projects/${projectId}`, { method: 'DELETE' });
+        if (!res.ok) throw new Error("Erreur suppression");
+        showToast("Projet supprimé");
+        await loadProjects();
+        renderProjectsManagerList();
+        loadPhotos();
+      } catch (err) {
+        showToast(err.message, '✗', true);
+      }
+    }
+
+    // Keyboard shortcuts
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeLightbox();
+        closeUploadModal();
+        closeNewProjectModal();
+        closeEditProjectModal();
+        closeProjectsManagerModal();
+      } else if (currentLightboxPhoto) {
+        if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          navigateLightbox(-1);
+        } else if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          navigateLightbox(1);
+        }
+      }
+    });
+
+    // Drag & Drop Handling
+    let dragDepth = 0;
+    window.addEventListener('dragenter', (e) => {
+      e.preventDefault();
+      dragDepth++;
+      const overlay = document.getElementById('dropOverlay');
+      if (overlay) overlay.classList.remove('hidden');
+    });
+
+    window.addEventListener('dragover', (e) => {
+      e.preventDefault();
+    });
+
+    window.addEventListener('dragleave', (e) => {
+      e.preventDefault();
+      dragDepth--;
+      if (dragDepth <= 0) {
+        dragDepth = 0;
+        const overlay = document.getElementById('dropOverlay');
+        if (overlay) overlay.classList.add('hidden');
+      }
+    });
+
+    window.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dragDepth = 0;
+      const overlay = document.getElementById('dropOverlay');
+      if (overlay) overlay.classList.add('hidden');
+
+      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+        const droppedFiles = Array.from(e.dataTransfer.files);
+        setupUploadQueue(droppedFiles);
+      }
+    });
+
+    // PWA Install Prompt handling
+    let deferredInstallPrompt = null;
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      const installBtn = document.getElementById('btnInstallApp');
+      if (installBtn) {
+        installBtn.classList.remove('hidden');
+      }
+    });
+
+    async function installPWA() {
+      if (!deferredInstallPrompt) {
+        alert("Pour installer sur Android :\n1. Appuyez sur les 3 points en haut à droite du navigateur (Chrome)\n2. Sélectionnez 'Ajouter à l'écran d'accueil' ou 'Installer l'application'");
+        return;
+      }
+      deferredInstallPrompt.prompt();
+      const { outcome } = await deferredInstallPrompt.userChoice;
+      if (outcome === 'accepted') {
+        showToast("Application en cours d'installation...");
+        document.getElementById('btnInstallApp').classList.add('hidden');
+      }
+      deferredInstallPrompt = null;
+    }
+
+    window.addEventListener('appinstalled', () => {
+      showToast("Application installée avec succès !");
+      const installBtn = document.getElementById('btnInstallApp');
+      if (installBtn) installBtn.classList.add('hidden');
+      deferredInstallPrompt = null;
+    });
+
+    // Register Service Worker & auto-update immediately
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js')
+          .then((reg) => {
+            reg.update();
+          })
+          .catch((err) => console.log('SW indisponible:', err));
+      });
+    }
+
+    // Start
+    init();
+  </script>
+</body>
+</html>

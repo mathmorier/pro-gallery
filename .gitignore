@@ -1,0 +1,20 @@
+# Local storage & SQLite database
+data/
+*.db
+*.db-journal
+*.db-wal
+
+# Python cache & virtual environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+
+# Environment variables & secrets
+.env
+*.local.env
+
+# OS files
+.DS_Store
+Thumbs.db
