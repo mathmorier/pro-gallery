@@ -37,9 +37,9 @@ Lorsque vous ouvrez l'application sur smartphone, elle démarre directement sur 
 ### 🗂️ 2. Gestion de Projets & Galerie Intelligente
 - **Projets sur-mesure** : création et édition à tout moment du **Code** (ex. `PROJ-01`, `DIY`, `3D`), du **Nom** et de la **Description** de chaque projet.
 - **Tri anti-alphabétique automatique (`DESC`)** : les codes projets incrémentaux les plus récents s'affichent automatiquement en tête de liste.
-- **Navigation tactile par Swipe (`👆`)** :
+- **Navigation tactile par Swipe (`👆`) & Visionneuse HD interactive (`🔍`)** :
   - **Dans la galerie** : glissez à gauche ou à droite pour passer au projet suivant ou précédent.
-  - **Dans la visionneuse plein écran** : glissez à gauche ou à droite pour faire défiler les photos et vidéos.
+  - **Dans la visionneuse plein écran** : glissez à gauche ou à droite pour faire défiler les photos et vidéos, **zoomez** par pincement à deux doigts (tactile), molette de la souris (PC), double-tap/double-clic ou boutons **`+` / `-`** (jusqu'à 600 % avec déplacement panoramique), et **pivotez l'image par pas de 90°** (`↺` / `↻` ou touche `R`).
 - **Import multiple & Drag-and-Drop (PC / Mac / Mobile)** : glissez-déposez des dizaines de photos ou vidéos d'un coup depuis votre ordinateur avec barre de progression.
 - **Recherche instantanée** : filtrez en temps réel par code projet, nom de projet, description, note/commentaire, nom de fichier ou date.
 - **Archivage en 1 clic (`📦`)** : séparez vos projets **⚡ En cours** de vos projets **📦 Archivés** pour garder une liste de travail propre tout en conservant l'accès aux anciens dossiers.
